@@ -1,0 +1,143 @@
+{
+  "manifestVersion": 3,
+  "name": "md2tufte — sistema de design",
+  "namespace": "Md2tufte",
+  "files": [
+    "assets/Card/README.md",
+    "assets/Icons/README.md",
+    "assets/Illustrations/README.md",
+    "audit.md",
+    "components/Blockquote/README.md",
+    "components/Code/README.md",
+    "components/Contents/README.md",
+    "components/Details/README.md",
+    "components/Figure/README.md",
+    "components/Headings/README.md",
+    "components/ImageQuilt/README.md",
+    "components/Lists/README.md",
+    "components/MarginNote/README.md",
+    "components/Math/README.md",
+    "components/Page/README.md",
+    "components/Rule/README.md",
+    "components/Sidenote/README.md",
+    "components/Table/README.md",
+    "components/Text/README.md",
+    "components/bundle.css",
+    "contract.md",
+    "fonts/texgyrepagella-bold.otf",
+    "fonts/texgyrepagella-bolditalic.otf",
+    "fonts/texgyrepagella-italic.otf",
+    "fonts/texgyrepagella-regular.otf",
+    "tokens.css",
+    "verification.md"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Blockquote",
+      "group": "Texto",
+      "summary": "Citação curta e epígrafe de abertura de capítulo."
+    },
+    {
+      "name": "Code",
+      "group": "Evidência",
+      "summary": "Código como dado: inline no texto ou em bloco, preservado caractere a caractere."
+    },
+    {
+      "name": "Contents",
+      "group": "Estrutura",
+      "summary": "A lista das seções da página, emitida pelo pipeline entre a abertura e a primeira seção quando há duas seções ou mais."
+    },
+    {
+      "name": "Details",
+      "group": "Texto",
+      "summary": "Conteúdo sob demanda, aberto por clique, toque ou Enter, sem script."
+    },
+    {
+      "name": "Figure",
+      "group": "Evidência",
+      "summary": "Imagem como evidência: na coluna com legenda na margem, ou à largura cheia com legenda abaixo."
+    },
+    {
+      "name": "Headings",
+      "group": "Estrutura",
+      "summary": "Três níveis de título dentro de uma seção: # vira h2 em itálico grande, ## h3 em negrito no tamanho do corpo, ### h4 em itálico no tamanho do corpo."
+    },
+    {
+      "name": "ImageQuilt",
+      "group": "Evidência",
+      "summary": "Pequenos múltiplos: várias vistas do mesmo assunto, lado a lado, para comparação."
+    },
+    {
+      "name": "Lists",
+      "group": "Texto",
+      "summary": "Listas não ordenadas, ordenadas, aninhadas e de tarefas, na largura da coluna."
+    },
+    {
+      "name": "MarginNote",
+      "group": "Margem",
+      "summary": "Glosa sem número na margem: definição, fonte, imagem pequena; no estreito, recolhida atrás de ⊕."
+    },
+    {
+      "name": "Math",
+      "group": "Evidência",
+      "summary": "Equações compostas pelo KaTeX no build, inline ou em linha própria; a página não carrega script."
+    },
+    {
+      "name": "Page",
+      "group": "Estrutura",
+      "summary": "O esqueleto de toda página: skip link, main#content, article, seção de abertura com o título, contents e uma seção por #."
+    },
+    {
+      "name": "Rule",
+      "group": "Texto",
+      "summary": "Filete horizontal entre mudanças grandes de assunto."
+    },
+    {
+      "name": "Sidenote",
+      "group": "Margem",
+      "summary": "Nota numerada na margem, ao lado da frase a que pertence; no estreito, recolhida atrás do número."
+    },
+    {
+      "name": "Table",
+      "group": "Evidência",
+      "summary": "Valores exatos num painel um degrau fora da página; linha e cabeçalho voltam à cor da página sob o ponteiro."
+    },
+    {
+      "name": "Text",
+      "group": "Texto",
+      "summary": "O parágrafo e o que vive dentro dele: ênfase, link, código inline, abertura em versaletes, rótulo sem-serifa, algarismos de texto, aviso e subtítulo."
+    }
+  ],
+  "assetGroups": [
+    {
+      "name": "Card",
+      "tile": "l",
+      "order": [
+        "og-default.png"
+      ]
+    },
+    {
+      "name": "Icons",
+      "tile": "s",
+      "order": [
+        "android-chrome-512x512.png",
+        "android-chrome-192x192.png",
+        "apple-touch-icon.png",
+        "favicon-32x32.png",
+        "favicon-16x16.png",
+        "favicon.ico"
+      ]
+    },
+    {
+      "name": "Illustrations",
+      "order": [
+        "img-1.png",
+        "img-2.png",
+        "img-3.png",
+        "img-4.png",
+        "img-full.png"
+      ]
+    }
+  ]
+}

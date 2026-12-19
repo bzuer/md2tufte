@@ -1,0 +1,32 @@
+{
+  "name": "md2tufte",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "node scripts/build-css.js && astro build",
+    "preview": "astro preview",
+    "assets": "node scripts/build-og.js"
+  },
+  "dependencies": {
+    "astro": "^7.0.9",
+    "katex": "^0.16.27",
+    "rehype-katex": "^7.0.1",
+    "rehype-raw": "^7.0.0",
+    "rehype-stringify": "^10.0.1",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.0.0"
+  },
+  "allowScripts": {
+    "sharp@0.35.4": true,
+    "esbuild@0.28.1": true
+  },
+  "devDependencies": {
+    "sharp": "^0.35.4"
+  }
+}
