@@ -33,13 +33,13 @@ to `config.ini`.
 url = https://cruz.rio.br     ; origin for canonical URLs, sitemap and Open Graph
 name = Bruno Cruz             ; site name, and the "— name" suffix in titles
 short_name = bccc             ; install name in the web app manifest
-language = en-US              ; <html lang>; og:locale becomes en_US
+language = en-US              ; of every page whose frontmatter names no other
 description = ...             ; fallback description for pages that derive none
 keywords = one, two, three
 theme_light = #ffffff         ; browser UI colour; match --background in the CSS
 theme_dark = #1c1c1c
-card_source = content/img/imga.png   ; artwork `npm run assets` builds the card from
-card_alt = ...                       ; alt text for the social card
+card_source = content/img/bruno_card.png   ; artwork `npm run assets` builds the card from
+card_alt = ...                             ; what that artwork shows
 
 [author]
 name = Bruno Cruz
@@ -48,7 +48,7 @@ affiliation = ...
 links = https://github.com/bzuer, https://orcid.org/...   ; schema.org sameAs
 
 [server]
-port = 12121                                  ; port Nginx serves dist/ on
+port = 1209                                   ; port Nginx serves dist/ on
 nginx_conf = /etc/nginx/conf.d/md2bruno.conf  ; defaults to the project's directory name
 
 [search]
@@ -139,9 +139,13 @@ keywords: [md2tufte, Tufte CSS, Markdown]
 image: /static/img/custom-card.png
 imageAlt: What the card shows.
 date: 2026-01-31
+lang: en-US
 noindex: false
 ---
 ```
+
+`lang` is for a page that is not in the site's language. Hyphenation, a screen
+reader's voice and the words the build adds itself ("Sidenote 1") follow it.
 
 Canonical URLs carry **no trailing slash** (`/md2tufte`). Nginx redirects
 `/md2tufte/`, `/md2tufte.html`, `/index.html` and the `www` host onto that form,
@@ -159,11 +163,13 @@ the site can afford because it ships no client-side JavaScript.
 - Sidenotes: `Main text^[This becomes a sidenote]`
 - Footnotes: `Main text[^note]` + `[^note]: note text` (rendered as sidenotes)
 - Captioned images: `![Alt](path "Caption")` — the caption goes in the margin
+- Images: their dimensions are read from the file, and `plan-dark.png` beside
+  `plan.png` is shown in its place in dark mode
 - Margin notes via `{:.marginnote}` on inline emphasis or links
 - Math with KaTeX: inline `$E = mc^2$`, block `$$ a^2 + b^2 = c^2 $$`
 - GitHub-flavoured Markdown: tables, task lists, strikethrough
 - Raw HTML, which is what makes the Tufte classes available: `.fullwidth`,
-  `.marginnote`, `.newthought`, `.image-quilt`
+  `.marginnote`, `.newthought`, `.image-quilt`, `.epigraph`
 
 The complete guide, with rendered examples, is
 [`content/md2tufte.md`](content/md2tufte.md).
@@ -176,8 +182,18 @@ screen reader, with no JavaScript. The build adds what that takes, so the author
 writes none of it: wide tables and code scroll in their own focusable box, margin
 toggles are reachable and named ("Sidenote 2", "Margin note"), task-list boxes
 are labelled, and an empty header row makes a headerless table. What the author
-still owes is alt text, headings in order and link text that names its
-destination. The guide's "Reading Modes and Accessibility" section shows each.
+still owes is alt text, headings in order, link text that names its destination and
+the language of a page that is not in the site's. The guide's "Reading Modes and
+Accessibility" section shows each.
+
+`scripts/audit.js` checks all of it in a real browser, on every page, in light and
+dark: axe, contrast under the pointer, focus rings, reflow at 320px, and the rest.
+Its two packages live outside the project:
+
+```bash
+npm install --prefix /some/scratch/dir playwright-core axe-core
+node scripts/audit.js --tools /some/scratch/dir --origin http://127.0.0.1:1209
+```
 
 ## Contact Details
 
@@ -193,7 +209,8 @@ It stops harvesters that read HTML, which is what crawls a site this size; it do
 not stop one driving a real browser. Addresses are also kept out of the `<head>`
 and the JSON-LD, where obfuscation would be pointless — every reader of a meta tag
 decodes it. `./scripts/manage.sh verify` fails if a clear-text address ever reaches
-a published page.
+a published page, or if Cloudflare rewrites the link: its Email Address Obfuscation
+needs a script this site's policy blocks, so leave that feature off.
 
 ## Project Structure
 
@@ -201,13 +218,14 @@ a published page.
 config.ini            Every site-wide setting (git-ignored)
 config.example.ini    The template a new checkout copies to config.ini
 content/              Markdown source and content/img/ artwork
+documentation/        The design system manual (in Portuguese), not part of the build
 docs/                 Reference material, not part of the build
 public/static/        Tufte CSS, fonts, icons and the generated social card
 src/lib/              Config, Markdown pipeline and metadata
 src/pages/            Routes and generated endpoints
 src/layouts/          BaseLayout.astro — the HTML shell
 src/components/       SiteHead.astro — the whole <head>
-scripts/              Build, Nginx, publish and verify helpers
+scripts/              Build, Nginx, publish, verify and audit helpers
 dist/                 Build output (git-ignored)
 ```
 

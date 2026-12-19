@@ -40,26 +40,27 @@ change that forces the author to edit anything in `src/`, `scripts/` or
 > public site answered 502. On 2026-10-20 it moved to 1209, this time together with
 > the gateway's upstream.
 >
-> The tunnel has a connector on two hosts, `server` (192.168.18.175, production,
+> The tunnel can have a connector on two hosts, `server` (192.168.18.175, production,
 > `/home/server/md2tufte`) and `ubuntu` (192.168.18.80, development,
-> `/home/ubuntu/md2tufte`), and each runs the gateway. Cloudflare hands each request
-> to one of them, so a reader gets whichever host's `dist/` answers. After any change
-> to this chain, run `./scripts/manage.sh status`. It checks the gateway's hop to
-> this origin, then asks the public site eight times and compares each
-> `Last-Modified` with the origin's. A route that dials the wrong port, or a public
-> site answered by another host's build, therefore fails a check instead of passing
-> unnoticed. Two hosts' builds never share a `Last-Modified`. While both run a
-> connector, the check on either host fails whenever one of its eight requests
-> reaches the other. On 2026-11-03 `server`'s deploy failed on an answer from
-> `ubuntu`'s older build; from `ubuntu`, 31 of 32 public requests got `ubuntu`'s
-> own build. The gateway and the tunnel dial `127.0.0.1`, not `localhost`, because
-> the site listens on IPv4 loopback only (see “Conventions shared with `~/app` and
-> `~/api`”). `manage.sh` never deletes a config it did not name.
+> `/home/ubuntu/md2tufte`), and each runs the gateway. Cloudflare hands each request to
+> one of them, so a reader gets whichever host's `dist/` answers. Since 2026-11-11 only
+> `server` has one: the `cloudflared` unit is gone from `ubuntu`, so a build here
+> reaches no reader and publishing means deploying on `server`. After any change to
+> this chain, run `./scripts/manage.sh status`. It checks the gateway's hop to this
+> origin, then asks the public site eight times and compares each `Last-Modified` with
+> the origin's. A route that dials the wrong port, or a public site answered by another
+> host's build, therefore fails a check instead of passing unnoticed. Two hosts' builds
+> never share a `Last-Modified`, so the check fails on `ubuntu` while `server` answers,
+> and on both while both run a connector. On 2026-11-03 `server`'s deploy failed on an
+> answer from `ubuntu`'s older build; from `ubuntu`, 31 of 32 public requests got
+> `ubuntu`'s own build. The gateway and the tunnel dial `127.0.0.1`, not `localhost`,
+> because the site listens on IPv4 loopback only (see “Conventions shared with `~/app`
+> and `~/api`”). `manage.sh` never deletes a config it did not name.
 
 ## Project Structure
 
-- `config.ini` — every site-wide setting (see “Configuration”). `.gitignore` lists
-  it; it was tracked before that and still is, like `content/index.md`.
+- `config.ini` — every site-wide setting (see “Configuration”). Git-ignored and not
+  tracked, so each checkout has its own and a change to a setting is made on each.
 - `config.example.ini` — the tracked template a new checkout copies to `config.ini`.
   Without `config.ini` the build stops with that instruction.
 - `content/` — Markdown source (the author's writing; keep edits confined here unless
@@ -72,10 +73,14 @@ change that forces the author to edit anything in `src/`, `scripts/` or
     to audit afterwards (see “Testing”).
   - Any other `content/*.md` maps to `/{filename}` via `src/pages/[slug].astro`
     (e.g. `content/md2tufte.md` → `/md2tufte`).
-  - `content/img/` — image assets, referenced in Markdown as `/static/img/...`.
+  - `content/img/` — image assets, referenced in Markdown as `/static/img/...` (see
+    “Images”).
   - `.gitignore` lists `content/`, so the author's other pages stay out of git;
     `index.md`, `md2tufte.md` and `img/` were tracked before that and still are.
     A change to them commits normally, but `git add` needs `-f`.
+- `documentation/` — the design system manual, in Portuguese, never built: the
+  principles, tokens, markup contract, components, a dated audit and the verification
+  procedure. It is normative for anything visual (see “Design System”).
 - `docs/` — reference material, never built or published: `tufte.css` (the upstream
   Tufte CSS this site's stylesheet descends from) and `image-maker.py` (the script the
   author generated the artwork with).
@@ -93,9 +98,11 @@ change that forces the author to edit anything in `src/`, `scripts/` or
   - `paths.js` — the project's directories, all resolved from the working directory.
   - `config.js` — parses `config.ini` and exports `site`, `absoluteUrl()`,
     `documentTitle()`. The single source of site-wide metadata.
-  - `assets.js` — facts read off files instead of configured: image dimensions, the
-    icon set, the content-hashed stylesheet URL.
+  - `assets.js` — facts read off files instead of configured: the card's dimensions,
+    the icon set, the content-hashed stylesheet URL.
+  - `labels.js` — the words the build itself writes into a page, by language.
   - `markdown.js` — `renderMarkdown()`, the unified processor entry point.
+  - `hast.js`, `mdast.js` — the node helpers the plugins share.
   - `remark-sidenotes.js` — custom remark plugin implementing the sidenote/margin-note
     transforms.
   - `remark-sections.js` — the page's structure from its headings: the title, the
@@ -103,6 +110,8 @@ change that forces the author to edit anything in `src/`, `scripts/` or
   - `rehype-contacts.js` — obfuscates email addresses and telephone links against
     harvesting.
   - `rehype-typography.js` — binds a number to its unit with a no-break space.
+  - `rehype-images.js` — writes each image's dimensions and pairs it with its dark
+    version (see “Images”).
   - `rehype-widths.js` — sets each table and code block to the text column or full
     width by its content, and keeps short table columns unbroken (see “Typography
     and Layout”).
@@ -113,10 +122,11 @@ change that forces the author to edit anything in `src/`, `scripts/` or
   - `frontmatter.js` — optional YAML-subset frontmatter parser (no dependencies).
   - `metadata.js` — frontmatter overrides layered over values derived from the Markdown.
   - `structured-data.js` — the schema.org graph.
-- `public/static/` — Tufte CSS assets (fonts, CSS), served as `/static/`, plus the
-  authored `icons/` set and the generated `og/` card.
+- `public/static/` — the stylesheet and the four TG Pagella faces it uses (WOFF2),
+  served as `/static/`, plus the authored `icons/` set and the generated `og/` card.
+  Everything in `public/` is published, so nothing else is kept there.
 - `astro.config.mjs` — Astro options only; everything variable comes from `config.js`.
-- `scripts/` — build, Nginx, publish and verify helpers (see below).
+- `scripts/` — build, Nginx, publish, verify and audit helpers (see below).
 - `dist/` — generated build output. Git-ignored; **do not edit by hand or commit.**
 
 ## Configuration (`config.ini`)
@@ -137,8 +147,8 @@ Anything that can be derived is **not** in the file, and must not be added to it
 
 - `server_name` and the `www` redirect, the preview's `allowedHosts`, IndexNow's
   `host` and `keyLocation`, and every absolute URL come from `[site] url`.
-- `language` gives both `<html lang>` and `og:locale` (`en-US` → `en_US`); a tag
-  without a region emits no `og:locale`.
+- `language` is the default for pages whose frontmatter has no `lang` (see “Page
+  Language”).
 - The icon set is whatever `public/static/icons/` holds, classified by filename —
   `favicon.ico`, `favicon-*.png`, `apple-touch-icon.png`, `android-chrome-*.png` — with
   the sizes read out of the PNG and ICO headers. Adding a file is the whole change.
@@ -154,11 +164,12 @@ git-ignored `.env.deploy`.
 
 ## Markdown Pipeline (`src/lib/`)
 
-`renderMarkdown(markdown, { title })` runs a `unified` chain: `remark-parse` →
+`renderMarkdown(markdown, { title, lang })` runs a `unified` chain: `remark-parse` →
 `remark-gfm` → `remark-math` → `remarkSidenotes` → `remarkSections` →
 `remark-rehype` (`allowDangerousHtml`) → `rehype-raw` → `rehype-katex` →
-`rehypeContacts` → `rehypeTypography` → `rehypeWidths` → `rehypeAccessibility` →
-`rehype-stringify`. The routes pass the frontmatter `title`.
+`rehypeContacts` → `rehypeTypography` → `rehypeImages` → `rehypeWidths` →
+`rehypeAccessibility` → `rehype-stringify`. The routes pass the frontmatter `title`
+and the page's `lang`.
 
 `remarkSections` turns the headings into the page's structure:
 
@@ -181,20 +192,26 @@ git-ignored `.env.deploy`.
   section. Its presence is also what switches on the receding (see “Typography and
   Layout”), through `nav.contents ~ section`, so a page of one section never fades.
 
-`remarkSidenotes` is given two helper renderers (`renderInline`, `renderBlocks`) so it
-can turn note content into HTML before rehype runs. It handles:
+`remarkSidenotes` adds its labels, checkboxes and notes as tree nodes, never as HTML
+strings, so a note's contents pass through the rest of the pipeline like any text.
+(They were once rendered apart and parsed again as HTML, and a footnote of two
+paragraphs spilled its second one into the body.) It handles:
 
 - **Inline sidenotes**: `Main text^[This becomes a sidenote]` → numbered `.sidenote`.
   The note is collected across sibling nodes, not inside one, because remark has
   already split the paragraph at every link, emphasis, code span or autolinked
-  address in it — so `^[a note with *emphasis*]` is a note, not literal text.
+  address in it — so `^[a note with *emphasis*]` is a note, not literal text. It ends
+  at the `]` that balances its opening, so `[sic]` inside a note is text.
 - **Footnotes as sidenotes**: `Main text[^id]` + `[^id]: note text` → the definition is
   captured, removed from the flow, and rendered in the margin at the reference site.
+  A note sits inside a `<p>`, where HTML allows no block, so a footnote's paragraphs
+  and list items are laid end to end with a blank line between them.
 - **Captioned images**: `![Alt](path "Caption")` → the title becomes a toggleable
   `.marginnote` (⊕ label + checkbox), so the caption survives on a narrow screen. An
   image alone in its paragraph replaces the paragraph with
-  `<figure>{note}<img></figure>` — a `<figure>` inside a `<p>` would split it; an
-  image inside a sentence stays inline, followed by its note.
+  `<figure aria-labelledby>{note}<img></figure>` — a `<figure>` inside a `<p>` would
+  split it, and a `<figcaption>` cannot hold the caption, since the note must follow
+  its checkbox directly; an image inside a sentence stays inline, followed by its note.
 - **Inline `{:.marginnote}`**: an emphasis (`*text*{:.marginnote}`) or link
   (`[text](url){:.marginnote}`) immediately followed by `{:.marginnote}` becomes a
   toggleable `.marginnote`.
@@ -205,9 +222,8 @@ Math is KaTeX: inline `$E = mc^2$`, block `$$ ... $$`. Raw HTML in Markdown is a
 `README.md` / `content/md2tufte.md`. Note that Markdown inside a block-level HTML
 element is *not* parsed — write links there as `<a href>`, not `[text](url)`.
 
-`rehypeContacts` runs last, after `rehype-raw`, so it sees the anchors the author
-wrote as raw HTML and the notes `remarkSidenotes` rendered to HTML strings as real
-elements. **Contact details are written plainly in Markdown and published
+`rehypeContacts`, like every plugin after `rehype-raw`, sees what the author wrote as
+raw HTML as real elements. **Contact details are written plainly in Markdown and published
 obfuscated** — the author never encodes an address by hand:
 
 - a `mailto:` or `tel:` href is percent-encoded (`mailto:%63%75%6e…`), so the
@@ -228,6 +244,35 @@ published page, which is what keeps the property from quietly regressing.
 The site ships no client-side JavaScript: the margin-note toggles are CSS checkboxes.
 Do not reintroduce a script tag without a reason a reader would feel.
 
+### Images
+
+`rehypeImages` reads every `/static/img/` image off `content/img/`:
+
+- `width` and `height` come from the file's header, so the text does not jump while
+  images load. The stylesheet's `height: auto` is what lets the width still shrink.
+- `plan-dark.png` beside `plan.png` is its dark-mode version, published through a
+  `<picture>`. The author adds the file and changes nothing in the Markdown; a
+  `<picture>` written by hand is left as it is.
+- a file that is not there is reported by the build, and fails `scripts/verify.js`
+  before a deploy publishes anything.
+
+Export at no more than twice the widest an image is shown: about 1320px for the
+column, 660px for the margin, 2160px for full width. `content/img/` once published
+8.5 MB, most of it one 7691px drawing shown at 616px. The author embeds their own
+metadata in these files; carry it over when re-exporting
+(`exiftool -TagsFromFile old.png -all:all new.png`).
+
+### Page Language
+
+A page's language is its frontmatter `lang`, or `[site] language`. `metadata.js` puts
+it in `<html lang>`, `og:locale` (`en-US` → `en_US`; a tag without a region emits
+none) and the page's `inLanguage`, and hyphenation follows `<html lang>`. The words
+the build writes itself — the skip link, the label of the contents, “Sidenote N”,
+“Margin note” — are in `labels.js`, in English and Portuguese, because a screen
+reader speaks them with the page's voice. A page in another language gets the English
+ones until it has an entry there. A passage in a third language is the author's to
+mark: `<span lang="de">`. The 404 declares English, the language it is written in.
+
 ## Accessibility
 
 Every page must work in light and dark mode, reflow at 320px wide (a 1280px screen
@@ -247,11 +292,12 @@ pipeline output alike:
   `<thead>` with nothing in it is removed, and an empty `<th>` among others (a
   corner cell) becomes `<td>`, which the stylesheet styles like `thead th`.
 - a task-list checkbox and its inline text are wrapped in a `<label>`.
-- each `label.margin-toggle` gains a visually hidden name: “Sidenote N”, or “Margin
-  note” with the ⊕ marked `aria-hidden`. N is counted in document order, the order
-  the CSS counter numbers the notes in, and the drawn number is emitted as
-  `content: counter(...) / ""` so it is not announced twice. A label that already
-  contains words is left alone.
+- each `label.margin-toggle` gains a visually hidden name, in the page's language:
+  “Sidenote N”, or “Margin note” with the ⊕ marked `aria-hidden`. N is counted in
+  document order, the order the CSS counter numbers the notes in, and the drawn number
+  is emitted as `content: counter(...) / ""` so it is not announced twice. A label that
+  already contains words keeps them as its name, with only its ⊕ hidden: “Portrait ⊕”
+  says what it opens on a narrow screen, where a figure's toggle alone is a lone ⊕.
 
 The anchor sections (`remark-sections.js`) carry no accessible name, on purpose: a
 named `<section>` is a region landmark, and a guide of twenty would bury the
@@ -270,8 +316,7 @@ In the stylesheet (`public/static/css/styles.dev.css`):
   serif strokes glare; keep dark text contrast in the 10–12:1 band, not higher.
 - Images are shown as they are in dark mode. A light backdrop behind them was
   tried and rejected: it boxed every image in a grey panel that broke the page.
-  Artwork in dark ink on transparency needs its own dark version, through
-  `<picture>` (the guide shows how).
+  Artwork in dark ink on transparency needs its own dark version (see “Images”).
 - On narrow screens `input.margin-toggle` is out of sight but still in the tab
   order (`display: none` shut keyboard users out of every note); its focus ring is
   drawn on the label through `label:has(+ input:focus-visible)`.
@@ -290,8 +335,48 @@ In the stylesheet (`public/static/css/styles.dev.css`):
   `prefers-reduced-motion: no-preference`.
 
 The author's part is what no build can supply: alt text that describes the image,
-headings in order, link text that names its destination, and a unique `id` on each
-hand-written toggle. `content/md2tufte.md` demonstrates each.
+headings in order — and a label that looks like a heading written as one, not as a bold
+paragraph — link text that names its destination, the `lang` of a page that is not in
+the site's language, and a unique `id` on each hand-written toggle.
+`content/md2tufte.md` demonstrates each.
+
+## Design System
+
+`documentation/` holds the manual the stylesheet implements. Its README states the
+rules, `contract.md` the markup, `tokens.json` the values, `components/` each element.
+A visual change starts there, and the two must agree. In `styles.dev.css`:
+
+- **Every colour, gap, width and stroke is a token on `:root`**, with the manual's
+  name and value, and no rule repeats a literal a token names. The tokens no rule can
+  use — illustration inks, type shorthands, `breakpoint`, `radius-none` — stay in the
+  manual.
+- **Vertical space is a multiple of 0.7rem** (`--space-1` … `--space-6`). The five
+  optical adjustments (`--pad-*`, `--gap-item`, `--nudge-note`) are the only
+  exceptions; do not add others.
+- **Small text is one style**, 1.1rem / 1.4: notes, captions, attributions.
+- **Two weights**, 400 and 700: TG Pagella has no 600.
+- **Widths hang on `section > X`.** Text in a wrapper the column rule does not list
+  (`details`, a list in a `blockquote`) runs across the margin; a new wrapper is added
+  to that rule, in both the wide and the narrow block. `scripts/audit.js` checks it.
+
+The audit in the manual (`audit.md`, 2026-12-19) is a dated record. Everything in it
+was applied that day, except:
+
+- **A2** — three Cloudflare features rewrite the public HTML, and the site's own CSP
+  blocks the scripts they need, which breaks every `mailto:` link: Scrape Shield →
+  Email Address Obfuscation, Web Analytics → automatic injection, Bot Fight Mode. They
+  are switched off in the zone's dashboard; `verify` fails on the public site until
+  they are.
+- **B11** — the icon, the artwork and the page share no palette: the author's call.
+- **B14, in part** — no WebP copies. At display size the artwork weighs 34 to 254 KB as
+  palette PNG, and a second format would be a second file to keep in step.
+- **C7** — notes end at 88% of the section, full width at 90%. Aligning them changes
+  the composition of every page, so it waits for the author's eye.
+
+Where the site departs from the manual, it is on purpose: the names the build gives to
+controls follow the page's language, where the manual has them in English; and a
+label that becomes a heading takes the next rank below what holds it (`##` under a
+`#`), where the audit asked for `###` throughout, which would skip a level.
 
 ## Typography and Layout
 
@@ -312,14 +397,15 @@ of them.
   above it; `###` and below (h4–h6) are italic text type. The old h3 (italic
   `1.7rem`) has no Markdown level any more: bold is the step below italic
   display type, and the one weight TG Pagella has besides regular.
-- **Rhythm.** Paragraphs and lists are `1.4rem` apart (0.7 of a line). Space above
+- **Rhythm.** Paragraphs, lists and every other block are `1.4rem` apart (0.7 of a
+  line). Space above
   a heading grows with its rank — `h2` 4.2rem, `h3` 2.8rem, `h4` 2.1rem — and the
   space below it is the paragraph gap, so a heading binds to its text. There is no
   `p + h2` style override; an earlier one cut the space above sections to less
   than the heading's own margin. An anchor section (`article > section[id]`) has no
   padding, so its h2's margin collapses through it and sections stand exactly as
   far apart as that margin; the default `section` padding (1.4rem top and bottom)
-  stays on the lead, which keeps the title where it was. `scroll-margin-top: 2rem`
+  stays on the lead. `scroll-margin-top: 2rem`
   leaves room above a heading jumped to.
 - **Contents.** `nav.contents` lists the sections in the text column, body type,
   no bullets and no underline until hover or focus: a column of nineteen
@@ -390,15 +476,14 @@ of them.
 Content files need **no** frontmatter: `src/lib/metadata.js` derives the title from the
 first `#` heading outside a code fence — the heading `remark-sections.js` makes the
 title when the frontmatter names none — and the description from the first prose
-paragraph (skipping HTML
-blocks, headings, code and the sidenote syntax), truncated to 160 characters on a word
-boundary. Optional frontmatter overrides any of it — `title`, `description`,
-`keywords`, `image`, `imageAlt`, `date`, `noindex` — parsed by `src/lib/frontmatter.js`,
-a small YAML subset (scalars, quoted scalars, booleans, inline and block lists). A file
-without a frontmatter block, or with an unterminated one, is treated as pure Markdown.
-A frontmatter `title` may carry inline Markdown for the h1; `<title>`, Open Graph,
-Twitter and JSON-LD take its words through the same `stripInline()` a derived title
-goes through, which also drops a `{#anchor}`.
+paragraph (skipping HTML blocks, headings, code and the sidenote syntax), truncated to
+160 characters on a word boundary. Optional frontmatter overrides any of it — `title`,
+`description`, `keywords`, `image`, `imageAlt`, `date`, `lang`, `noindex` — parsed by
+`src/lib/frontmatter.js`, a small YAML subset (scalars, quoted scalars, booleans,
+inline and block lists). A file without a frontmatter block, or with an unterminated
+one, is treated as pure Markdown. A frontmatter `title` may carry inline Markdown for
+the h1; `<title>`, Open Graph, Twitter and JSON-LD take its words through the same
+`stripInline()` a derived title goes through, which also drops a `{#anchor}`.
 
 An email address is stripped from a *derived* title or description along with the
 other syntax that must not leak into a meta tag. A meta tag cannot be obfuscated —
@@ -435,9 +520,12 @@ The social card is the one generated asset, rebuilt on demand:
 npm run assets     # node scripts/build-og.js
 ```
 
-It rebuilds `public/static/og/og-default.png` (1200×630, trimmed and centred from
-`[site] card_source`). It is deliberately **not** part of `npm run build`: that keeps
-`sharp` a devDependency and out of the render path.
+It rebuilds `public/static/og/og-default.png` (1200×630) from `[site] card_source`.
+Artwork drawn in a card's proportions fills it; any other is trimmed to its ink and
+centred on white. Run it after changing `card_source`, and change `card_alt` with it:
+the card was once replaced by hand while both still described the previous image. It is
+deliberately **not** part of `npm run build`: that keeps `sharp` a devDependency and
+out of the render path.
 
 **Search engines are notified by the deploy, not by hand.** `scripts/publish.js` submits
 the sitemap's URLs to IndexNow, which fans out to Bing, Yandex, Seznam and Naver; the
@@ -460,12 +548,14 @@ npm run assets     # regenerate the social card
 
 - **CSS**: `scripts/build-css.js` minifies `public/static/css/styles.dev.css` →
   `styles.min.css` (preserving `/*! ... */` license comments). Edit the `.dev.css`
-  source, never the `.min.css` output. In dev, `BaseLayout` links `styles.dev.css`; in
-  prod it links `styles.min.css?v=<8-char content hash>` for cache busting.
+  source, never the `.min.css` output, which is git-ignored. In dev, `BaseLayout`
+  links `styles.dev.css`; in prod it links `styles.min.css?v=<8-char content hash>`
+  for cache busting.
 - **Content images**: `src/lib/content-images.js` serves `/static/img/*` from
   `content/img/` during dev and copies it into `dist/static/img/` at build. Only image
   files are served/copied, so anything else left beside the artwork stays unpublished.
-- **Astro assets**: emitted to `dist/static/_astro`.
+- **Astro assets**: emitted to `dist/static/_astro`. `assetsInlineLimit: 0` keeps
+  KaTeX's small fonts as files: inlined as `data:` URIs, the CSP blocks them.
 - **Preview** runs on Astro's default port, not `[server] port`: Nginx already holds
   that one. It accepts the configured host so the built site can also be previewed
   through the tunnel.
@@ -509,14 +599,15 @@ so the comparison catches it).
   the purge with an explanation instead of failing the deploy; credentials that are
   present and then error do fail it. They are never printed, and `.env.deploy` is
   narrowed to mode 600 whenever it is found wider.
-- `scripts/verify.js` asserts over HTTP what a build can only imply: canonical tag,
-  description, `og:image`, Twitter card and JSON-LD on the home page; the 301 forms; a
-  real 404 on an unknown URL; `robots.txt`, `sitemap.xml`, the manifest, every icon, the
-  social card and the IndexNow key file; the security and cache headers, CSP included;
-  and that **no clear-text contact address survives to a page** — an unencoded
-  `mailto:`/`tel:` href, or an address written out in the markup, fails the run. It
-  probes whichever page the author happens to have written — never a hardcoded slug —
-  and `--origin <url>` points it at any origin, which is how `deploy` checks the local
+- `scripts/verify.js` asserts over HTTP what a build can only imply. On **every page**:
+  the language, canonical tag, description, page type and JSON-LD; every image it asks
+  for; **no clear-text contact address** — an unencoded `mailto:`/`tel:` href, or an
+  address written out in the markup; and no `/cdn-cgi/`, the mark of an edge that
+  rewrites the page. Once for the site: the link-preview tags; the 301 forms; a real
+  404 on an unknown URL; `robots.txt`, `sitemap.xml`, the manifest, every icon, the
+  social card and the IndexNow key file; the security and cache headers, CSP included.
+  It reads the pages the author happens to have written — never a hardcoded slug — and
+  `--origin <url>` points it at any origin, which is how `deploy` checks the local
   server and the public site with the same code.
 - `manage.sh status` checks what `verify.js` cannot see from outside: the build
   exists, Nginx is active, the installed config equals the rendered one, the
@@ -665,9 +756,9 @@ The generated Nginx config is part of the site's correctness, not just its plumb
   author writes them in Markdown. `img-src` allows `https:` so a linked
   illustration still loads; an embed from another origin (an iframe, a web font,
   a script) is blocked and needs the policy widened first.
-- `server_tokens off` keeps the version out of the `Server` header, and a dotfile
-  in the site root — one copied out of `public/` by accident — answers 404 rather
-  than being served. `/.well-known/` stays reachable.
+- `server_tokens off` keeps the version out of the `Server` header, and a dotfile at
+  any depth — a `.DS_Store` copied out of `public/` — answers 404 rather than being
+  served. `/.well-known/` stays reachable.
 - This Nginx build ships no `.webmanifest` entry in `mime.types`, so
   `location = /site.webmanifest` sets `default_type`. That block declares no
   `add_header` for the reason above.
@@ -718,32 +809,39 @@ Run `npm run build` before publishing to validate the static output.
 - To exercise the generated Nginx config without touching the installed one, render it
   with `./scripts/manage.sh nginx --print`, change the port, point the two log paths
   from `/var/log/nginx/` into the prefix (an unprivileged instance cannot open them),
-  and run a throwaway `nginx -p <prefix> -c <conf>` instance to verify against. This is the only way to
-  test the redirect and header rules, and the right place to re-probe the
-  open-redirect vectors after touching either `location ~` pattern. Reload retires
-  the old workers asynchronously — stop and start the instance, or a probe may still
-  be answered by the config you just replaced. `manage.sh`'s own install path
-  (backup, rollback, rebind) can be exercised against the same instance by sourcing
-  its functions with `PORT` and `NGINX_CONF` pointed there and a stand-in `sudo` on
-  `PATH` that maps `nginx`/`systemctl` onto `-p <prefix>`.
+  and run a throwaway `nginx -p <prefix> -c <conf>` instance to verify against. This is
+  the only way to test the redirect and header rules, and the right place to re-probe
+  the open-redirect vectors after touching either `location ~` pattern. Reload retires
+  the old workers asynchronously — stop and start the instance, or a probe may still be
+  answered by the config you just replaced. `manage.sh`'s own install path (backup,
+  rollback, rebind) can be exercised against the same instance by sourcing its
+  functions with `PORT` and `NGINX_CONF` pointed there and a stand-in `sudo` on `PATH`
+  that maps `nginx`/`systemctl` onto `-p <prefix>`.
 - `./scripts/manage.sh status` is the read-only check of the running topology; run
   it after any change to Nginx, the port, the gateway or the tunnel.
-- **Accessibility is audited in a real browser**, since contrast under hover,
-  focus rings and reflow exist only once the page is laid out. After touching the
-  stylesheet or the pipeline: build, serve `dist/` through a throwaway Nginx as
-  above, and drive headless Chromium (Playwright keeps one in
-  `~/.cache/ms-playwright/`) with `playwright-core` and `axe-core` installed in a
-  scratch directory — never as project dependencies. Cover every page, light and
-  dark, at 1280px and 390px: axe with the WCAG 2.2 AA and best-practice tags;
-  text contrast of every table cell while hovered (axe does not hover); a Tab walk
-  that checks each stop has a visible ring and that each margin toggle opens its
-  note with Space; `scrollWidth` at 320px; and the checkbox names in the
-  accessibility tree. Run axe and the contrast pass at more than one scroll
-  position (the top, and halfway down), since which sections are receded depends
-  on it. Screenshot the guide in both schemes, and diff the other pages against
-  the previous build to catch unintended layout changes. WebKit cannot run on
-  this machine, so the receding — scroll-driven animations, registered custom
-  properties — is checked in Safari by hand after a change to it.
+- **Accessibility and layout are audited in a real browser** by `scripts/audit.js`,
+  since contrast under hover, focus rings and reflow exist only once the page is laid
+  out. Run it after touching the stylesheet, the pipeline or the guide:
+
+  ```bash
+  npm install --prefix <scratch dir> playwright-core axe-core
+  node scripts/audit.js --tools <scratch dir> --origin http://127.0.0.1:<port>
+  ```
+
+  The two packages stay outside the project, and the browser is the newest Chromium
+  already in `~/.cache/ms-playwright/`; never run `playwright install`, which evicts
+  other projects' browsers from that shared cache. It covers every page and the 404,
+  light and dark, at 1280px and 390px, at the top and halfway down (which sections are
+  receded depends on the scroll): axe with the WCAG 2.2 AA and best-practice tags; the
+  contrast of every table row under the pointer (axe does not hover); a Tab walk where
+  each stop shows a ring and each toggle opens its note with Space; the toggles' names;
+  reflow and open notes at 320px; text kept to its column, at 45–75 characters a line;
+  images that load and declare their size; `<html lang>` against the words on the page;
+  and the console, which is where a CSP violation shows. Serve `dist/` through the
+  throwaway Nginx above, or the CSP is not exercised. `--shots <dir>` saves full-page
+  screenshots to compare with the previous build's. WebKit cannot run on this machine,
+  so the receding — scroll-driven animations, registered custom properties — is checked
+  in Safari by hand after a change to it.
 - Otherwise validate with `npm run dev` (local review) and `npm run build`
   (production-like check). If you add unit tests later, document the command here and
   keep test files near their modules.
