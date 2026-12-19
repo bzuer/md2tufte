@@ -1,956 +1,816 @@
 @charset "UTF-8";
 
-/* Import TeX Gyre Pagella (tgpagella) styles */
+/* The site's one stylesheet, after Tufte CSS (docs/tufte.css). It has no components
+   of its own: it styles the markup src/lib/ emits and the few classes an author
+   writes in HTML. scripts/build-css.js minifies it into styles.min.css. */
+
 @font-face {
-    font-family: "TG Pagella";
-    src: url("../tgpagella/texgyrepagella-regular.otf") format("opentype");
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
+  font-family: "TG Pagella";
+  src: url("../tgpagella/texgyrepagella-regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
-    font-family: "TG Pagella";
-    src: url("../tgpagella/texgyrepagella-italic.otf") format("opentype");
-    font-weight: 400;
-    font-style: italic;
-    font-display: swap;
+  font-family: "TG Pagella";
+  src: url("../tgpagella/texgyrepagella-italic.woff2") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
 }
 
 @font-face {
-    font-family: "TG Pagella";
-    src: url("../tgpagella/texgyrepagella-bold.otf") format("opentype");
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
+  font-family: "TG Pagella";
+  src: url("../tgpagella/texgyrepagella-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
 }
 
 @font-face {
-    font-family: "TG Pagella";
-    src: url("../tgpagella/texgyrepagella-bolditalic.otf") format("opentype");
-    font-weight: 700;
-    font-style: italic;
-    font-display: swap;
+  font-family: "TG Pagella";
+  src: url("../tgpagella/texgyrepagella-bolditalic.woff2") format("woff2");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
 }
 
-/* Every colour the page paints, so dark mode is one override of these tokens
-   rather than a second copy of each rule. The backgrounds match theme_light and
-   theme_dark in config.ini, which colour the browser around the page.
-   --text-recede is the text of a section not being read (see "Anchor sections"):
-   lighter, and still about 5:1 in either mode, 4.8:1 on a table's panel. */
+/* Every colour, gap, width and stroke, written once: no rule below repeats a
+   value that has a name here. */
 :root {
-    --background: #ffffff;
-    --text: #333;
-    --text-recede: #6b6b6b;
-    --rule: #ccc;
-    --table-background: #f5f5f5;
-    --danger: #c00;
+  /* Colour. --background matches theme_light and theme_dark in config.ini, which
+     colour the browser around the page. --text-recede is the text of a section not
+     being read, and is never applied by hand. --rule is decoration, below 3:1. */
+  --background: #ffffff;
+  --text: #333;
+  --text-recede: #6b6b6b;
+  --rule: #ccc;
+  --table-background: #f5f5f5;
+  --danger: #c00;
+
+  /* Vertical space: multiples of 0.7rem, half the gap between paragraphs. */
+  --space-1: 0.7rem;
+  --space-2: 1.4rem;
+  --space-3: 2.1rem;
+  --space-4: 2.8rem;
+  --space-6: 4.2rem;
+  --space-line: 2rem; /* one line of body type */
+
+  /* Optical adjustments, measured, and outside the module on purpose.
+     src/lib/rehype-widths.js counts --pad-cell-inline as three characters. */
+  --pad-cell-block: 0.4rem;
+  --pad-cell-inline: 0.9rem;
+  --pad-head-block: 0.6rem;
+  --gap-item: 0.25rem;
+  --nudge-note: 0.3rem;
+
+  /* Widths: of the section, or of the paragraph for notes. --measure puts about 68
+     characters on a line and, being in rem, grows with the type. A list or a code
+     block is its indent narrower than the column it lines up with. */
+  --measure: 80rem;
+  --page-width: 87.5%;
+  --page-inset: 12.5%;
+  --page-width-narrow: 84%;
+  --page-inset-narrow: 8%;
+  --column: 55%;
+  --column-list: 50%;
+  --list-indent: 5%;
+  --column-code: 52.5%;
+  --code-indent: 2.5%;
+  --note-width: 50%;
+  --note-offset: -60%;
+  --fullwidth: 90%;
+
+  --rule-width: 1px;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+
+  --font-serif: "TG Pagella", "Palatino Linotype", "Palatino LT STD", "Book Antiqua", Georgia, serif;
+  --font-sans: "Gill Sans", "Gill Sans MT", Calibri, sans-serif;
+  --font-mono: Consolas, "Liberation Mono", Menlo, Courier, monospace;
 }
 
-/* Text at about 11.5:1, as in light mode (12.6:1): a near-black page under
-   near-white text (13:1 and up) makes thin serif strokes glare and blur. The
-   table panel sits one equal step of lightness off the page in either mode
-   (about 3.5-4 L*); #fafafa, at 1.7, was too faint to see. */
+/* Text stays between 10:1 and 12:1, as in light mode: near-white on near-black
+   makes thin serif strokes glare. */
 @media (prefers-color-scheme: dark) {
-    :root {
-        --background: #1c1c1c;
-        --text: #d4d4d4;
-        --text-recede: #8f8f8f;
-        --rule: #555;
-        --table-background: #242424;
-        --danger: #ff6b6b;
-    }
+  :root {
+    --background: #1c1c1c;
+    --text: #d4d4d4;
+    --text-recede: #8f8f8f;
+    --rule: #555;
+    --table-background: #242424;
+    --danger: #ff6b6b;
+  }
 }
 
-/* Tufte CSS styles */
-/* 15px, Tufte's own size, as a percentage so a reader's default font size still
-   scales the page (a narrow screen steps down to 14px, below).
-   The sidenote counter is reset here rather than on body, where KaTeX's
-   stylesheet sets counter-reset for its own counters and, loading later,
-   replaces this one; each note would then count from 1 in its own paragraph. */
+/* 15px, Tufte's own size, as a percentage so the reader's default size still scales
+   the page. The note counter is reset here, not on body, where KaTeX's stylesheet,
+   loading later, would replace it and number every note 1. */
 html {
-    font-size: 93.75%;
-    counter-reset: sidenote-counter;
+  font-size: 93.75%;
+  counter-reset: sidenote-counter;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-/* A jump to an anchor glides there rather than cutting, so the reader sees
-   which way the page moved. */
 @media (prefers-reduced-motion: no-preference) {
-    html {
-        scroll-behavior: smooth;
-    }
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 :focus-visible {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
+  outline: var(--focus-width) solid currentColor;
+  outline-offset: var(--focus-offset);
 }
 
-/* For text that names a control to assistive technology without showing. */
 .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .skip-link {
-    position: absolute;
-    left: -999px;
-    top: auto;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-    padding: 0.5rem 0.75rem;
-    background: var(--text);
-    text-decoration: none;
-    z-index: 1000;
+  position: absolute;
+  left: -999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: var(--space-1);
+  background: var(--text);
+  text-decoration: none;
+  z-index: 1000;
 }
 
-/* Drawn in reverse. The :link form outranks the a:link rule further down, which
-   would otherwise make the text the colour of the box behind it. */
+/* The :link form outranks a:link below, which would paint the text the colour of
+   the box behind it. */
 .skip-link:link,
 .skip-link:visited {
-    color: var(--background);
+  color: var(--background);
 }
 
 .skip-link:focus,
 .skip-link:focus-visible {
-    left: 0;
-    top: 0;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
+  left: 0;
+  top: 0;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  outline: var(--focus-width) solid var(--text);
+  outline-offset: var(--focus-offset);
 }
 
+/* Ragged right, hyphenated (words of 6+ letters, 3 each side, at most 2 lines in a
+   row), "pretty" wrapping. Never justified. */
 body {
-    width: 87.5%;
-    margin-left: auto;
-    margin-right: auto;
-    padding-left: 12.5%;
-    font-family: "TG Pagella", "Palatino Linotype", "Palatino LT STD", "Book Antiqua", Georgia, serif;
-    background-color: var(--background);
-    color: var(--text);
-    /* The measure. At 80rem the 55% text column holds about 68 characters of
-       body type a line (45-75 is the readable range); a cap in px let it run to
-       87 on a wide screen. Being in rem, it grows with the type. */
-    max-width: 80rem;
-    /* A URL or a long word may break rather than push the page sideways on a
-       narrow screen. Unlike "anywhere", this leaves table columns' widths alone. */
-    overflow-wrap: break-word;
-    /* Ragged-right text, evened out. Hyphenation (in the language <html lang>
-       names) takes the deepest bites out of the right edge, held to words of six
-       letters or more with three on each side of the break, and to two hyphens
-       in a row; "pretty" wrapping then weighs each paragraph's line breaks
-       together instead of one line at a time. Justifying instead would trade the
-       ragged edge for uneven word spacing, which is harder to read. */
-    -webkit-hyphens: auto;
-    hyphens: auto;
-    hyphenate-limit-chars: 6 3 3;
-    -webkit-hyphenate-limit-before: 3;
-    -webkit-hyphenate-limit-after: 3;
-    -webkit-hyphenate-limit-lines: 2;
-    text-wrap: pretty;
+  width: var(--page-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: var(--page-inset);
+  max-width: var(--measure);
+  font-family: var(--font-serif);
+  background-color: var(--background);
+  color: var(--text);
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+  -webkit-hyphenate-limit-lines: 2;
+  text-wrap: pretty;
 }
 
-/* Headings, links, code and table headers keep their words whole: a hyphen in
-   a title or a URL reads as part of it. Headings of more than one line are
-   balanced rather than left with a short last line. */
 h1,
 h2,
 h3,
 h4,
 h5,
 h6 {
-    -webkit-hyphens: manual;
-    hyphens: manual;
-    text-wrap: balance;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  text-wrap: balance;
 }
 
 a,
 code,
 th {
-    -webkit-hyphens: manual;
-    hyphens: manual;
+  -webkit-hyphens: manual;
+  hyphens: manual;
 }
 
-/* The ranks (src/lib/remark-sections.js): the page title is the h1; a # in the
-   Markdown is a section's h2, ## a subsection's h3 in bold text type, ### and
-   below an italic h4. Space above a heading grows with its rank — about two
-   lines before a section, one and a half before a subsection — while the gap
-   below it is no more than the gap between paragraphs, so a heading reads as
-   part of what follows it. */
+/* The ranks (src/lib/remark-sections.js): the title is the h1, a # in the Markdown
+   an h2, ## an h3, ### an h4. Space above a heading grows with its rank; below it
+   is the paragraph gap, so a heading binds to its text. */
 h1 {
-    font-weight: 400;
-    margin-top: 4.2rem;
-    margin-bottom: 2.6rem;
-    font-size: 3.2rem;
-    line-height: 1.1;
+  font-weight: 400;
+  font-size: 3.2rem;
+  line-height: 1.1;
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-4);
 }
 
 h2 {
-    font-style: italic;
-    font-weight: 400;
-    margin-top: 4.2rem;
-    margin-bottom: 1.4rem;
-    font-size: 2.2rem;
-    line-height: 1.1;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 2.2rem;
+  line-height: 1.1;
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-2);
 }
 
 h3 {
-    font-weight: 700;
-    font-size: 1.4rem;
-    margin-top: 2.8rem;
-    margin-bottom: 1.4rem;
-    line-height: 2rem;
+  font-weight: 700;
+  font-size: 1.4rem;
+  line-height: 2rem;
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 h4,
 h5,
 h6 {
-    font-style: italic;
-    font-weight: 400;
-    font-size: 1.4rem;
-    margin-top: 2.1rem;
-    margin-bottom: 1.4rem;
-    line-height: 2rem;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.4rem;
+  line-height: 2rem;
+  margin-top: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
-p.subtitle + p {
-    margin-top: 1.6rem;
-}
-
-hr {
-    display: block;
-    height: 1px;
-    width: 55%;
-    border: 0;
-    border-top: 1px solid var(--rule);
-    margin: 1.4rem 0;
-    padding: 0;
+:is(h1, h2, h3, h4, h5, h6) > code {
+  font-size: 0.8em;
 }
 
 p.subtitle {
-    font-style: italic;
-    margin-top: 1rem;
-    margin-bottom: 1rem;
-    font-size: 1.8rem;
-    display: block;
-    line-height: 1;
+  font-style: italic;
+  font-size: 1.8rem;
+  line-height: 1.1;
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-1);
+}
+
+p.subtitle + p {
+  margin-top: var(--space-2);
+}
+
+p + p.subtitle {
+  margin-top: var(--space-3);
+}
+
+hr {
+  width: var(--column);
+  height: 0;
+  border: 0;
+  border-top: var(--rule-width) solid var(--rule);
+  margin: var(--space-2) 0;
+  padding: 0;
 }
 
 .numeral {
-    font-family: "TG Pagella", "Palatino Linotype", serif;
-    font-feature-settings: "onum";
-    font-variant-numeric: oldstyle-nums;
+  font-variant-numeric: oldstyle-nums;
 }
 
 .danger {
-    color: var(--danger);
+  color: var(--danger);
 }
 
 article {
-    padding: 4rem 0rem;
+  padding: var(--space-6) 0;
 }
 
 section {
-    padding-top: 1.4rem;
-    padding-bottom: 1.4rem;
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-2);
 }
 
-/* Anchor sections: one per # in the Markdown, after the title and the lead
-   (src/lib/remark-sections.js). A section adds no space of its own: its
-   heading's margin collapses through it, so sections stand as far apart as a
-   heading stands from the text above it. A jump to one leaves room above the
-   heading. */
+/* An anchor section adds no space: its h2's margin collapses through it. */
 article > section[id] {
-    padding-top: 0;
-    padding-bottom: 0;
-    scroll-margin-top: 2rem;
+  padding-top: 0;
+  padding-bottom: 0;
+  scroll-margin-top: var(--space-line);
 }
 
-/* The contents, emitted when a page has two sections or more. Every line of it
-   is a link, so none is underlined until the pointer or the focus is on it: a
-   column of underlines weighed more than the text it introduced. */
+/* The contents, emitted when a page has two sections or more. Every line is a link,
+   so none is underlined until hover or focus. */
 nav.contents > ul {
-    width: 55%;
-    padding-inline-start: 0;
-    list-style: none;
+  width: var(--column);
+  padding-inline-start: 0;
+  list-style: none;
 }
 
 nav.contents a:link,
 nav.contents a:visited {
-    text-decoration: none;
+  text-decoration: none;
 }
 
 nav.contents a:hover,
 nav.contents a:focus-visible {
-    text-decoration: underline;
+  text-decoration: underline;
 }
 
-/* The section being read keeps the text colour and the others recede to a
-   lighter one, following the scroll: a section is read while it covers the
-   top half of the screen, and fades in or out as its edge crosses that half,
-   so the hand-over between two sections runs over the same distance wherever
-   it happens. Colour, not opacity, recedes: figures keep their tones, and a
-   colour of its own (.danger) keeps its contrast. The last section may be too
-   short ever to reach the top half, so it is read once it is wholly on the
-   screen, or covers it, and stays read to the end of the page.
-   A section jumped to or holding the keyboard focus is read wherever it is.
-   That is a second number, --lit, eased by a transition rather than set in
-   the animation: a transition never starts from an animated value, so
-   switching the animation off instead made the colour jump.
-   Without scroll-driven animations, or when the reader asks for more
-   contrast, every section keeps the text colour. */
+/* Receding sections. The section covering the top half of the viewport keeps
+   --text; the others fade to --text-recede, driven by the scroll. Colour, not
+   opacity, so images keep their tones and .danger its contrast. The last section is
+   lit once it has entered. A section jumped to or holding focus is lit wherever it
+   is, through --lit, eased by a transition (a transition never starts from an
+   animated value). Off under prefers-contrast and without scroll timelines. */
 @property --recede {
-    syntax: "<number>";
-    inherits: false;
-    initial-value: 0;
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 
 @property --lit {
-    syntax: "<number>";
-    inherits: false;
-    initial-value: 0;
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 
 @media (prefers-contrast: no-preference) {
-    @supports (animation-timeline: view()) {
-        nav.contents ~ section {
-            color: color-mix(in srgb, var(--text-recede) calc(var(--recede) * (1 - var(--lit)) * 100%), var(--text));
-            transition: --lit 0.6s ease;
-            animation: recede linear both;
-            animation-timeline: view(block 0% 50%);
-        }
-
-        nav.contents ~ section:last-child {
-            animation-timeline: view();
-            animation-range: entry;
-        }
-
-        nav.contents ~ section:target,
-        nav.contents ~ section:focus-within {
-            --lit: 1;
-        }
+  @supports (animation-timeline: view()) {
+    nav.contents ~ section {
+      color: color-mix(in srgb, var(--text-recede) calc(var(--recede) * (1 - var(--lit)) * 100%), var(--text));
+      transition: --lit 0.6s ease;
+      animation: recede linear both;
+      animation-timeline: view(block 0% 50%);
     }
+
+    nav.contents ~ section:last-child {
+      animation-timeline: view();
+      animation-range: entry;
+    }
+
+    nav.contents ~ section:target,
+    nav.contents ~ section:focus-within {
+      --lit: 1;
+    }
+  }
 }
 
 @keyframes recede {
-    entry 0%,
-    exit 100% {
-        --recede: 1;
-    }
+  entry 0%,
+  exit 100% {
+    --recede: 1;
+  }
 
-    entry 100%,
-    exit 0% {
-        --recede: 0;
-    }
+  entry 100%,
+  exit 0% {
+    --recede: 0;
+  }
 }
 
 p,
 dl,
 ol,
-ul {
-    font-size: 1.4rem;
-    line-height: 2rem;
+ul,
+blockquote,
+details {
+  font-size: 1.4rem;
+  line-height: 2rem;
 }
 
-p {
-    margin-top: 1.4rem;
-    margin-bottom: 1.4rem;
-    padding-right: 0;
-    vertical-align: baseline;
-}
-
+p,
 dl,
 ol,
-ul {
-    margin-top: 1.4rem;
-    margin-bottom: 1.4rem;
-}
-
-blockquote {
-    margin-top: 1.6rem;
-    margin-bottom: 1.6rem;
-}
-
+ul,
+blockquote,
+details,
 pre,
 table {
-    margin-top: 1.6rem;
-    margin-bottom: 1.6rem;
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
-/* A table is a panel one step off the page, so it reads as one object apart
-   from the text; under the pointer its header and the row the pointer is on
-   return to the page colour. Two tones only: a third, for the cell, made the
-   hover harder to read than none. Rows are divided by hairlines of the page
-   colour, which add no ink of their own. */
-table {
-    border-collapse: collapse;
-    font-size: 1.3rem;
-    line-height: 1.6;
-    background-color: var(--table-background);
-}
-
-table caption {
-    caption-side: bottom;
-    font-size: 1.1rem;
-    line-height: 1.4;
-    text-align: left;
-    margin-top: 0.6rem;
-}
-
-/* Columns stand 1.8rem apart, about five word spaces of table type: at 0.6rem,
-   no wider than a word space and a half, a row of short cells read as one
-   phrase ("~5.6 GB 5.6 GB Records…"). The same padding keeps text clear of the
-   panel's edges. src/lib/rehype-widths.js counts it as three characters. */
-table th,
-table td {
-    padding: 0.4rem 0.9rem;
-}
-
-table thead th,
-table thead td {
-    font-weight: 600;
-    border-bottom: 1px solid var(--rule);
-    padding-top: 0.6rem;
-    padding-bottom: 0.6rem;
-    text-align: left;
-}
-
-/* A header sits the way its column does: left by default like the cells under
-   it, or as the Markdown separator row asks (:-: centre, --: right). */
-table thead th[align="center"] {
-    text-align: center;
-}
-
-table thead th[align="right"] {
-    text-align: right;
-}
-
-/* Set by the pipeline on columns of numbers and labels (src/lib/rehype-widths.js). */
-td.nowrap,
-th.nowrap {
-    white-space: nowrap;
-}
-
-table tbody td {
-    vertical-align: top;
-}
-
-table tbody tr:last-child td {
-    padding-bottom: 0.6rem;
-}
-
-table tbody tr + tr td {
-    border-top: 1px solid var(--background);
-}
-
-/* In the page colour under the pointer: the row it is on, which the eye follows
-   across, and the header, which names what the row holds. A column is not lit:
-   lit whole, a prose column took most of its table and hid the row. The header
-   hangs on the table's own :hover, so it lights wherever the pointer is on the
-   table; table:has(tr:hover) was avoided, since Safari left :has(:hover) stale,
-   keeping cells lit after the pointer moved on. Only where a pointer can hover:
-   a tap would otherwise leave cells lit. */
-@media (hover: hover) {
-    table tbody tr:hover > *,
-    table:hover thead th,
-    table:hover thead td {
-        background-color: var(--background);
-    }
-}
-
-/* Every table is wrapped in one of these by the pipeline. On a wide screen it is
-   an ordinary block the table's margins collapse through; on a narrow one it
-   scrolls, so a wide table does not widen the whole page. It is focusable so a
-   keyboard can scroll it, and the ring is drawn on the table it holds. */
-.table-scroll:focus-visible {
-    outline: none;
-}
-
-.table-scroll:focus-visible > table {
-    outline: 2px solid currentColor;
-    outline-offset: 2px;
-}
-
-p + p.subtitle {
-    margin-top: 2.2rem;
-}
-
-.katex {
-    font-size: 1.05em;
-}
-
-/* Display math sits outside any paragraph, so it takes the paragraph's size and
-   column explicitly; otherwise it is set smaller than the text and centred across
-   the margin as well. */
-.katex-display {
-    margin: 1.5rem 0;
-    font-size: 1.4rem;
-    overflow-x: auto;
-    overflow-y: hidden;
-}
-
-section > .katex-display {
-    width: 55%;
-}
-
-.katex-display > .katex {
-    display: block;
-    text-align: center;
-}
-
-/* Chapter Epigraphs */
-div.epigraph {
-    margin: 5em 0;
-}
-
-div.epigraph > blockquote {
-    margin-top: 3em;
-    margin-bottom: 3em;
-}
-
-div.epigraph > blockquote,
-div.epigraph > blockquote > p {
-    font-style: italic;
-}
-
-div.epigraph > blockquote > footer {
-    font-style: normal;
-}
-
-div.epigraph > blockquote > footer > cite {
-    font-style: italic;
-}
-/* end chapter epigraphs styles */
-
-blockquote {
-    font-size: 1.4rem;
-}
-
-blockquote p {
-    width: 55%;
-    margin-right: 40px;
-}
-
-blockquote footer {
-    width: 55%;
-    font-size: 1.1rem;
-    text-align: right;
-}
-
+/* The text column. Widths hang on section > X, so an element wrapped in another
+   block must be listed here or it runs across the margin. */
 section > p,
 section > footer,
+section > details,
 section > table,
-section > .table-scroll > table {
-    width: 55%;
+section > .table-scroll > table,
+section > .katex-display,
+blockquote > p,
+blockquote > footer {
+  width: var(--column);
 }
 
-/* 50 + 5 == 55, to be the same width as paragraph */
 section > dl,
 section > ol,
-section > ul {
-    width: 50%;
-    padding-inline-start: 5%;
+section > ul,
+blockquote > dl,
+blockquote > ol,
+blockquote > ul {
+  width: var(--column-list);
+  padding-inline-start: var(--list-indent);
 }
 
 dt:not(:first-child),
 li:not(:first-child) {
-    margin-top: 0.25rem;
+  margin-top: var(--gap-item);
 }
 
-/* flow-root, so a figure encloses its floated caption instead of letting the
-   caption ride up beside whatever follows the figure. */
+summary {
+  cursor: pointer;
+}
+
+/* The one small style: notes, captions and attributions. */
+.sidenote,
+.marginnote,
+figcaption,
+table caption,
+blockquote footer {
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+
+blockquote footer {
+  text-align: right;
+}
+
+/* Set by src/lib/rehype-widths.js: .nowrap on columns of numbers and labels,
+   .fullwidth on a table or code block too wide for the column.
+   A table is a panel one step off the page. Under the pointer the row and the
+   header return to the page colour; two tones only. Rows are divided by hairlines
+   of the page colour. */
+table {
+  border-collapse: collapse;
+  font-size: 1.3rem;
+  line-height: 1.6;
+  background-color: var(--table-background);
+}
+
+table caption {
+  caption-side: bottom;
+  text-align: left;
+  margin-top: var(--space-1);
+}
+
+table th,
+table td {
+  padding: var(--pad-cell-block) var(--pad-cell-inline);
+}
+
+table thead th,
+table thead td {
+  font-weight: 700;
+  border-bottom: var(--rule-width) solid var(--rule);
+  padding-top: var(--pad-head-block);
+  padding-bottom: var(--pad-head-block);
+  text-align: left;
+}
+
+table thead th[align="center"] {
+  text-align: center;
+}
+
+table thead th[align="right"] {
+  text-align: right;
+}
+
+td.nowrap,
+th.nowrap {
+  white-space: nowrap;
+}
+
+table tbody td {
+  vertical-align: top;
+}
+
+table tbody tr:last-child td {
+  padding-bottom: var(--pad-head-block);
+}
+
+table tbody tr + tr td {
+  border-top: var(--rule-width) solid var(--background);
+}
+
+/* Plain :hover only: Safari leaves :has(:hover) stale. */
+@media (hover: hover) {
+  table tbody tr:hover > *,
+  table:hover thead th,
+  table:hover thead td {
+    background-color: var(--background);
+  }
+}
+
+.table-scroll:focus-visible {
+  outline: none;
+}
+
+.table-scroll:focus-visible > table {
+  outline: var(--focus-width) solid currentColor;
+  outline-offset: var(--focus-offset);
+}
+
+.katex {
+  font-size: 1.05em;
+}
+
+.katex-display {
+  margin: var(--space-2) 0;
+  font-size: 1.4rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.katex-display > .katex {
+  display: block;
+  text-align: center;
+}
+
+div.epigraph {
+  margin: var(--space-6) 0;
+}
+
+div.epigraph > blockquote {
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+div.epigraph > blockquote,
+div.epigraph > blockquote > p,
+div.epigraph > blockquote > footer > cite {
+  font-style: italic;
+}
+
+div.epigraph > blockquote > footer {
+  font-style: normal;
+}
+
+/* flow-root, so a figure encloses its floated caption. */
 figure {
-    display: flow-root;
-    padding: 0;
-    border: 0;
-    font-size: 100%;
-    font: inherit;
-    vertical-align: baseline;
-    max-width: 55%;
-    margin: 1.6rem 0 2.4rem 0;
+  display: flow-root;
+  max-width: var(--column);
+  margin: var(--space-2) 0;
 }
 
 figcaption {
-    float: right;
-    clear: right;
-    margin-top: 0;
-    margin-bottom: 0;
-    font-size: 1.1rem;
-    line-height: 1.6;
-    vertical-align: baseline;
-    position: relative;
-    max-width: 40%;
+  float: right;
+  clear: right;
+  margin: 0;
+  max-width: 40%;
 }
 
 figure.fullwidth figcaption {
-    margin-right: 24%;
-}
-
-/* Margin figures: <figure class="marginfigure"> ... </figure> */
-figure.marginfigure {
-    float: right;
-    clear: right;
-    margin-right: -60%;
-    width: 50%;
-    margin-top: 1.2rem;
-    margin-bottom: 1.6rem;
-}
-
-figure.marginfigure img {
-    display: block;
-    width: 100%;
-}
-
-figure.marginfigure figcaption {
-    float: none;
-    clear: both;
-    margin-top: 0.5rem;
-    max-width: none;
+  margin-right: 24%;
 }
 
 a:link,
 a:visited {
-    color: inherit;
-    text-underline-offset: 0.1em;
-    text-decoration-thickness: 0.05em;
+  color: inherit;
+  text-underline-offset: 0.1em;
+  text-decoration-thickness: 0.05em;
 }
 
-/* Sidenotes, margin notes, figures, captions */
+/* height: auto, or the height the pipeline writes (src/lib/rehype-images.js) would
+   hold while the width shrinks to the column. */
 img {
-    max-width: 100%;
+  max-width: 100%;
+  height: auto;
 }
 
-/* Image quilts: <div class="image-quilt"> <img ...> ... </div> */
-.image-quilt,
-.image-quilts {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 0.5rem;
-    width: 100%;
-    margin-top: 1.6rem;
-    margin-bottom: 1.6rem;
+.image-quilt {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-1);
+  width: 100%;
+  margin-top: var(--space-2);
+  margin-bottom: var(--space-2);
 }
 
 .image-quilt img,
-.image-quilts img {
-    display: block;
-    width: 100%;
+.marginnote img {
+  display: block;
+  width: 100%;
 }
 
 .sidenote,
 .marginnote {
-    float: right;
-    clear: right;
-    margin-right: -60%;
-    width: 50%;
-    margin-top: 0.3rem;
-    margin-bottom: 0;
-    font-size: 1.1rem;
-    line-height: 1.3;
-    vertical-align: baseline;
-    position: relative;
-}
-
-.marginnote img {
-    display: block;
-    width: 100%;
+  float: right;
+  clear: right;
+  position: relative;
+  width: var(--note-width);
+  margin-right: var(--note-offset);
+  margin-top: var(--nudge-note);
+  margin-bottom: 0;
 }
 
 .sidenote-number {
-    counter-increment: sidenote-counter;
+  counter-increment: sidenote-counter;
 }
 
-.sidenote-number:after,
-.sidenote:before {
-    font-family: "TG Pagella", "Palatino Linotype", serif;
-    font-feature-settings: "onum";
-    font-variant-numeric: oldstyle-nums;
-    position: relative;
-    vertical-align: baseline;
+.sidenote-number::after,
+.sidenote::before {
+  font-variant-numeric: oldstyle-nums;
+  position: relative;
+  vertical-align: baseline;
+  font-size: 1rem;
+  top: -0.5rem;
 }
 
-/* The number is decoration to assistive technology, which reads the label's
-   hidden "Sidenote N" instead (src/lib/rehype-accessibility.js). A browser
-   without the "/ alt" form keeps the first declaration. */
-.sidenote-number:after {
-    content: counter(sidenote-counter);
-    content: counter(sidenote-counter) / "";
-    font-size: 1rem;
-    top: -0.5rem;
-    left: 0.1rem;
+/* The drawn number is decoration to assistive technology, which reads the label's
+   hidden "Sidenote N". A browser without the "/ alt" form keeps the first line. */
+.sidenote-number::after {
+  content: counter(sidenote-counter);
+  content: counter(sidenote-counter) / "";
+  left: 0.1rem;
 }
 
-.sidenote:before {
-    content: counter(sidenote-counter) " ";
-    font-size: 1rem;
-    top: -0.5rem;
+.sidenote::before {
+  content: counter(sidenote-counter) " ";
 }
 
 blockquote .sidenote,
 blockquote .marginnote {
-    margin-right: -82%;
-    min-width: 59%;
-    text-align: left;
+  margin-right: -82%;
+  min-width: 59%;
+  text-align: left;
 }
 
-/* Full width runs from the text's left edge to the margin's right edge: 90% of
-   the page. The pipeline sets it on a table or code block too wide for the text
-   column (src/lib/rehype-widths.js); the section rule keeps it from being held
-   to the column inside the table's scroll box. */
+/* Full width: from the text's left edge to the margin's right edge. */
+.fullwidth {
+  max-width: var(--fullwidth);
+  clear: both;
+}
+
 div.fullwidth,
 table.fullwidth,
 section > .table-scroll > table.fullwidth {
-    width: 100%;
-}
-
-div.table-wrapper {
-    overflow-x: auto;
-    font-family: "Trebuchet MS", "Gill Sans", "Gill Sans MT", sans-serif;
+  width: 100%;
 }
 
 .sans {
-    font-family: "Gill Sans", "Gill Sans MT", Calibri, sans-serif;
-    letter-spacing: .03em;
+  font-family: var(--font-sans);
+  letter-spacing: 0.03em;
 }
 
-code, pre > code {
-    font-family: Consolas, "Liberation Mono", Menlo, Courier, monospace;
-    font-size: 1.0rem;
-    line-height: 1.42;
-    -webkit-text-size-adjust: 100%; /* Prevent adjustments of font size after orientation changes in iOS. See https://github.com/edwardtufte/tufte-css/issues/81#issuecomment-261953409 */
-}
-
-.sans > code {
-    font-size: 1.2rem;
-}
-
-h1 > code,
-h2 > code {
-    font-size: 0.80em;
-}
-
-.marginnote > code,
-.sidenote > code {
-    font-size: 1rem;
+code {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1.42;
 }
 
 pre > code {
-    font-size: 0.9rem;
-    width: 52.5%;
-    margin-left: 2.5%;
-    overflow-x: auto;
-    display: block;
+  display: block;
+  font-size: 0.9rem;
+  width: var(--column-code);
+  margin-left: var(--code-indent);
+  overflow-x: auto;
 }
 
-/* The block keeps the code's 2.5% indent, so the code itself spans 87.5%. */
 pre.fullwidth {
-    max-width: none;
+  max-width: none;
 }
 
 pre.fullwidth > code {
-    width: 87.5%;
-}
-
-.fullwidth {
-    max-width: 90%;
-    clear:both;
+  width: calc(var(--fullwidth) - var(--code-indent));
 }
 
 span.newthought {
-    font-variant: small-caps;
-    font-size: 1.2em;
+  font-variant: small-caps;
+  font-size: 1.2em;
 }
 
-/* The decoy inside an obfuscated contact address (src/lib/rehype-contacts.js).
-   The UA stylesheet already hides [hidden]; this restates it as !important so no
-   later rule can reveal a fragment that would show the reader a wrong address. */
+/* The decoy inside an obfuscated address: nothing may reveal it. */
 [hidden] {
-    display: none !important;
+  display: none !important;
 }
 
 input.margin-toggle {
-    display: none;
+  display: none;
 }
 
 label.sidenote-number {
-    display: inline-block;
-    max-height: 2rem; /* should be less than or equal to paragraph line-height */
+  display: inline-block;
+  max-height: 2rem;
 }
 
 label.margin-toggle:not(.sidenote-number) {
-    display: none;
-}
-
-.iframe-wrapper {
-    position: relative;
-    padding-bottom: 56.25%; /* 16:9 */
-    padding-top: 25px;
-    height: 0;
-}
-
-.iframe-wrapper iframe {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+  display: none;
 }
 
 @media (max-width: 760px) {
-    html {
-        font-size: 87.5%;
-    }
+  html {
+    font-size: 87.5%;
+  }
 
-    .fullwidth {
-        max-width: 100%;
-    }
+  body {
+    width: var(--page-width-narrow);
+    padding-left: var(--page-inset-narrow);
+    padding-right: var(--page-inset-narrow);
+  }
 
-    body {
-        width: 84%;
-        padding-left: 8%;
-        padding-right: 8%;
-    }
+  h1 {
+    font-size: 2.6rem;
+  }
 
-    /* At 3.2rem a single long word in a title is wider than a 320px screen. */
-    h1 {
-        font-size: 2.6rem;
-    }
+  .fullwidth,
+  figure {
+    max-width: 100%;
+  }
 
-    hr,
-    nav.contents > ul,
-    section > p,
-    section > footer,
-    section > table,
-    section > .table-scroll > table,
-    section > .katex-display {
-        width: 100%;
-    }
+  hr,
+  nav.contents > ul,
+  section > p,
+  section > footer,
+  section > details,
+  section > table,
+  section > .table-scroll > table,
+  section > .katex-display,
+  blockquote > p,
+  blockquote > footer {
+    width: 100%;
+  }
 
-    /* Scrolling makes the box contain the table's margins instead of letting
-       them collapse through, so the box takes them over. */
-    .table-scroll {
-        overflow-x: auto;
-        margin: 1.6rem 0;
-    }
+  section > dl,
+  section > ol,
+  section > ul,
+  blockquote > dl,
+  blockquote > ol,
+  blockquote > ul {
+    width: calc(100% - var(--list-indent));
+  }
 
-    .table-scroll > table {
-        margin: 0;
-    }
+  /* Scrolling makes the box contain the table's margins, so it takes them over. */
+  .table-scroll {
+    overflow-x: auto;
+    margin: var(--space-2) 0;
+  }
 
-    /* Beside columns kept on one line, a prose column would be squeezed to a
-       word per line; it keeps a readable width and the table scrolls instead. */
-    tr:has(.nowrap) > td:not(.nowrap) {
-        min-width: 16em;
-    }
+  .table-scroll > table {
+    margin: 0;
+  }
 
-    .table-scroll:focus-visible {
-        outline: 2px solid currentColor;
-    }
+  tr:has(.nowrap) > td:not(.nowrap) {
+    min-width: 16em;
+  }
 
-    .table-scroll:focus-visible > table {
-        outline: none;
-    }
+  .table-scroll:focus-visible {
+    outline: var(--focus-width) solid currentColor;
+  }
 
-    pre > code,
-    pre.fullwidth > code {
-        width: 97%;
-    }
+  .table-scroll:focus-visible > table {
+    outline: none;
+  }
 
-    section > dl,
-    section > ol,
-    section > ul {
-        width: 90%;
-    }
+  pre > code,
+  pre.fullwidth > code {
+    width: calc(100% - var(--code-indent));
+  }
 
-    figure {
-        max-width: 90%;
-    }
+  figcaption,
+  figure.fullwidth figcaption {
+    margin-right: 0;
+    max-width: none;
+  }
 
-    figure.marginfigure {
-        float: none;
-        clear: both;
-        margin: 1.5rem 0;
-        max-width: 90%;
-        width: 90%;
-    }
+  blockquote {
+    margin-left: var(--space-3);
+    margin-right: 0;
+  }
 
-    figure.marginfigure figcaption {
-        margin-right: 0%;
-        max-width: none;
-    }
+  label.margin-toggle {
+    cursor: pointer;
+  }
 
-    figcaption,
-    figure.fullwidth figcaption {
-        margin-right: 0%;
-        max-width: none;
-    }
+  label.margin-toggle:not(.sidenote-number) {
+    display: inline;
+  }
 
-    blockquote {
-        margin-left: 1.5em;
-        margin-right: 0em;
-    }
+  /* The checkbox leaves sight but not the tab order; its ring is drawn on the label. */
+  input.margin-toggle {
+    display: inline;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+  }
 
-    blockquote p,
-    blockquote footer {
-        width: 100%;
-    }
+  label.margin-toggle:has(+ input.margin-toggle:focus-visible) {
+    outline: var(--focus-width) solid currentColor;
+    outline-offset: var(--focus-offset);
+  }
 
-    label.margin-toggle:not(.sidenote-number) {
-        display: inline;
-    }
+  .sidenote,
+  .marginnote {
+    display: none;
+  }
 
-    /* The label is what shows, but the checkbox is what a keyboard reaches, so
-       here it leaves sight without leaving the tab order. Its focus ring is drawn
-       on the label. */
-    input.margin-toggle {
-        display: inline;
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: 0;
-        opacity: 0;
-    }
-
-    label.margin-toggle:has(+ input.margin-toggle:focus-visible) {
-        outline: 2px solid currentColor;
-        outline-offset: 2px;
-    }
-
-    .sidenote,
-    .marginnote {
-        display: none;
-    }
-
-    .margin-toggle:checked + .sidenote,
-    .margin-toggle:checked + .marginnote {
-        display: block;
-        float: left;
-        left: 1rem;
-        clear: both;
-        width: 95%;
-        margin: 1rem 2.5%;
-        vertical-align: baseline;
-        position: relative;
-    }
-
-    label {
-        cursor: pointer;
-    }
-
-    div.table-wrapper,
-    table {
-        width: 85%;
-    }
-
-    img {
-        width: 100%;
-    }
+  /* An open note is indented inside the column and never wider than it. */
+  .margin-toggle:checked + .sidenote,
+  .margin-toggle:checked + .marginnote {
+    display: block;
+    float: none;
+    width: auto;
+    min-width: 0;
+    margin: var(--space-1) 0 var(--space-1) var(--space-2);
+  }
 }
