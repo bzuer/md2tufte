@@ -29,8 +29,8 @@ const CLEAR_TEXT_CONTACT = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+|
 
 // Cloudflare can rewrite a page on its way out: Email Address Obfuscation points
 // contact links at /cdn-cgi/, and Web Analytics and Bot Fight Mode insert scripts.
-// The Content-Security-Policy blocks every script they need, so the link is dead and
-// the console fills with errors. They are switched off in the zone's dashboard.
+// The Content-Security-Policy blocks every script they need, so the links die. It
+// leaves alone a page whose Cache-Control says no-transform (scripts/nginx.js).
 const EDGE_REWRITE = /\/cdn-cgi\/[\w/-]+/;
 
 // site.url goes into patterns as a literal: unescaped, its dots match anything.
@@ -59,7 +59,7 @@ const pageChecks = pages.map((page) => {
     label: page.pathname,
     path: page.pathname,
     status: 200,
-    headers: { "content-type": /^text\/html/ },
+    headers: { "content-type": /^text\/html/, "cache-control": /no-transform/ },
     body: [
       new RegExp(`<html lang="${quote(lang)}">`),
       /<meta name="description" content=".+"/,
@@ -68,7 +68,7 @@ const pageChecks = pages.map((page) => {
         ? []
         : [new RegExp(`<link rel="canonical" href="${url}${quote(page.pathname)}">`), /<script type="application\/ld\+json">/]),
     ],
-    absent: [CLEAR_TEXT_CONTACT, EDGE_REWRITE],
+    absent: { "exposes a contact address": CLEAR_TEXT_CONTACT, "was rewritten by Cloudflare": EDGE_REWRITE },
     images: true,
   };
 });
@@ -184,14 +184,14 @@ async function runCheck(check) {
     if (!value || !pattern.test(value)) problems.push(`${header}: ${value ?? "absent"}`);
   }
 
-  if (check.body?.length || check.absent?.length) {
+  if (check.body || check.absent) {
     const text = await response.text();
     for (const pattern of check.body ?? []) {
       if (!pattern.test(text)) problems.push(`body missing ${pattern}`);
     }
-    for (const pattern of check.absent ?? []) {
+    for (const [problem, pattern] of Object.entries(check.absent ?? {})) {
       const found = text.match(pattern);
-      if (found) problems.push(`body contains ${JSON.stringify(found[0])}`);
+      if (found) problems.push(`page ${problem}: ${JSON.stringify(found[0])}`);
     }
     if (check.images) {
       for (const path of await missingImages(text)) problems.push(`image missing: ${path}`);
