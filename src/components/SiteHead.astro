@@ -50,7 +50,7 @@ const verification = Object.entries(site.search.verification).filter(([, token])
 
 <meta property="og:type" content={metadata.type} />
 <meta property="og:site_name" content={site.name} />
-{site.locale && <meta property="og:locale" content={site.locale} />}
+{metadata.locale && <meta property="og:locale" content={metadata.locale} />}
 <meta property="og:url" content={metadata.canonical} />
 <meta property="og:title" content={metadata.title} />
 <meta property="og:description" content={metadata.description} />

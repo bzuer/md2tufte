@@ -54,7 +54,7 @@ function pageNode(metadata) {
     name: metadata.title,
     ...(isArticle ? { headline: metadata.title } : {}),
     description: metadata.description,
-    inLanguage: site.lang,
+    inLanguage: metadata.lang,
     isPartOf: { "@id": WEBSITE_ID },
     ...(isArticle ? { author: { "@id": PERSON_ID } } : { about: { "@id": PERSON_ID } }),
     ...(isArticle ? { mainEntityOfPage: metadata.canonical } : {}),

@@ -5,13 +5,13 @@
 // alone, since their spaces are content.
 
 import { visit, SKIP } from "unist-util-visit";
+import { hasClass } from "./hast.js";
 
 const LITERAL = new Set(["code", "kbd", "math", "pre", "samp", "script", "style", "svg"]);
 const NUMBER_UNIT = /(\d) (?=(?:[KMGTP]i?B|B|%|ms|min|px|pt|kg|km|cm|mm)(?![\p{L}\p{N}-]))/gu;
 
 function isLiteral(node) {
-  const className = node.properties?.className;
-  return LITERAL.has(node.tagName) || (Array.isArray(className) && className.includes("katex"));
+  return LITERAL.has(node.tagName) || hasClass(node, "katex");
 }
 
 export function rehypeTypography() {

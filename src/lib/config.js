@@ -53,17 +53,14 @@ const siteIni = settings("site");
 const authorIni = settings("author");
 const serverIni = settings("server");
 const url = (siteIni.url || "http://localhost").replace(/\/+$/, "");
-const language = siteIni.language || "en";
 
 export const site = {
   url,
   host: new URL(url).host,
   name: siteIni.name || new URL(url).host,
   shortName: siteIni.short_name || siteIni.name,
-  // <html lang> and schema.org take the BCP-47 tag; Open Graph wants the
-  // underscored form, and only when the tag names a region.
-  lang: language,
-  locale: language.includes("-") ? language.replace("-", "_") : null,
+  // The language of a page that declares none in its frontmatter.
+  lang: siteIni.language || "en",
   description: siteIni.description || "",
   keywords: list(siteIni.keywords),
   author: {

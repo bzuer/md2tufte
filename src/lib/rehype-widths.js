@@ -10,11 +10,12 @@
 // browser shares the width out by content length and breaks "39.7 GB" too.
 //
 // The limits are characters of each element's own type that fit the text column
-// at the page's full size (public/static/css/styles.dev.css: a 80rem page, a 55%
-// column, tables at 1.3rem, code at 0.9rem monospace indented to 52.5%). They
-// move with those values.
+// at the page's full size (public/static/css/styles.dev.css: --measure, --column
+// and --column-code, tables at 1.3rem, code at 0.9rem monospace). They move with
+// those values.
 
 import { visit, SKIP } from "unist-util-visit";
+import { addClass, hasClass, textOf } from "./hast.js";
 
 // A table whose unwrapped row fits the column, or overruns it by up to a fifth,
 // stays in the column: a few cells wrapping is cheaper than breaking the text's
@@ -25,22 +26,6 @@ const TABLE_FULL = 120;
 const CODE_COLUMN = 76;
 const SHORT_CELL = 20;
 const CELL_PADDING = 3;
-
-function textOf(node) {
-  if (node.type === "text") return node.value;
-  return (node.children ?? []).map(textOf).join("");
-}
-
-function hasClass(node, name) {
-  const value = node.properties?.className;
-  return Array.isArray(value) && value.includes(name);
-}
-
-function addClass(node, name) {
-  if (!hasClass(node, name)) {
-    node.properties.className = [...(node.properties.className ?? []), name];
-  }
-}
 
 function cellsOf(row) {
   return row.children.filter((child) => child.tagName === "td" || child.tagName === "th");

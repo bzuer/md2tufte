@@ -16,10 +16,13 @@
 //   - a margin toggle is named for what it opens. A sidenote's number is drawn by
 //     a CSS counter, which browsers leave out of an accessible name, and a margin
 //     note's ⊕ reads as "circled plus", so each label gains a visually hidden
-//     "Sidenote 3" or "Margin note". Sidenotes are counted here in document order,
-//     the order the CSS counter follows, so the name matches the number shown.
+//     "Sidenote 3" or "Margin note", in the page's language (src/lib/labels.js).
+//     Sidenotes are counted here in document order, the order the CSS counter
+//     follows, so the name matches the number shown. A label the author worded
+//     ("Portrait ⊕") is named by its words, and only its ⊕ is left unspoken.
 
 import { visit, SKIP } from "unist-util-visit";
+import { element, hasClass, textOf } from "./hast.js";
 
 // Elements that end the inline run a task-list checkbox is labelled by.
 const BLOCK = new Set([
@@ -29,20 +32,7 @@ const BLOCK = new Set([
 // Content that labels a header cell without being text.
 const EMBEDDED = new Set(["img", "math", "svg"]);
 const LETTER = /[\p{L}\p{N}]/u;
-
-function hasClass(node, name) {
-  const value = node.properties?.className;
-  return Array.isArray(value) && value.includes(name);
-}
-
-function element(tagName, properties, children) {
-  return { type: "element", tagName, properties, children };
-}
-
-function textOf(node) {
-  if (node.type === "text") return node.value;
-  return (node.children ?? []).map(textOf).join("");
-}
+const GLYPH = "⊕";
 
 function isEmpty(node) {
   if (node.type === "text") return node.value.trim() === "";
@@ -74,23 +64,25 @@ function labelTask(item) {
   host.children.splice(start, end - start, element("label", {}, host.children.slice(start, end)));
 }
 
-// A label the author already worded is left alone; only a symbol or nothing at
-// all is replaced for assistive technology.
-function nameToggle(label, number) {
+const unspoken = (children) => element("span", { ariaHidden: "true" }, children);
+
+function nameToggle(label, name) {
   if (label.children.some((child) => hasClass(child, "visually-hidden"))) return;
-  if (LETTER.test(textOf(label))) return;
 
-  const name = element("span", { className: ["visually-hidden"] }, [
-    { type: "text", value: number ? `Sidenote ${number}` : "Margin note" },
-  ]);
-  const glyph = label.children.length
-    ? [element("span", { ariaHidden: "true" }, label.children)]
-    : [];
+  if (LETTER.test(textOf(label))) {
+    label.children = label.children.flatMap((child) => {
+      if (child.type !== "text" || !child.value.includes(GLYPH)) return [child];
+      const [before, after] = child.value.split(GLYPH);
+      return [{ type: "text", value: before }, unspoken([{ type: "text", value: GLYPH }]), { type: "text", value: after }];
+    });
+    return;
+  }
 
-  label.children = [name, ...glyph];
+  const spoken = element("span", { className: ["visually-hidden"] }, [{ type: "text", value: name }]);
+  label.children = [spoken, ...(label.children.length ? [unspoken(label.children)] : [])];
 }
 
-export function rehypeAccessibility() {
+export function rehypeAccessibility({ labels }) {
   return (tree) => {
     let sidenotes = 0;
 
@@ -107,7 +99,7 @@ export function rehypeAccessibility() {
       if (node.tagName === "label" && hasClass(node, "margin-toggle")) {
         const sidenote = hasClass(node, "sidenote-number");
         if (sidenote) sidenotes += 1;
-        nameToggle(node, sidenote ? sidenotes : null);
+        nameToggle(node, sidenote ? `${labels.sidenote} ${sidenotes}` : labels.marginNote);
       }
 
       if (node.tagName === "table" && parent && typeof index === "number" && !hasClass(parent, "table-scroll")) {

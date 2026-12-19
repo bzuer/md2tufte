@@ -1,6 +1,7 @@
 // Derives page metadata from the Markdown itself, so a content file needs no
 // frontmatter to be fully described. Frontmatter, when present, always wins.
 
+import { imageSize } from "./assets.js";
 import { site, absoluteUrl, documentTitle } from "./config.js";
 
 const DESCRIPTION_LIMIT = 160;
@@ -76,9 +77,14 @@ function resolveImage(data) {
   return {
     url: absoluteUrl(data.image),
     alt: data.imageAlt || alt,
-    width: null,
-    height: null,
+    ...imageSize(data.image),
   };
+}
+
+// <html lang> and schema.org take the BCP-47 tag; Open Graph wants the
+// underscored form, and only when the tag names a region.
+function openGraphLocale(lang) {
+  return lang.includes("-") ? lang.replace("-", "_") : null;
 }
 
 export function buildPageMetadata({ data = {}, body = "", pathname, modified = null }) {
@@ -89,8 +95,11 @@ export function buildPageMetadata({ data = {}, body = "", pathname, modified = n
   const description = data.description || deriveDescription(body) || site.description;
   const keywords = data.keywords?.length ? data.keywords : site.keywords;
   const noindex = data.noindex === true;
+  const lang = data.lang || site.lang;
 
   return {
+    lang,
+    locale: openGraphLocale(lang),
     title,
     documentTitle: documentTitle(title),
     description,

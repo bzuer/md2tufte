@@ -4,10 +4,8 @@
 
 import { createReadStream, promises as fs } from "node:fs";
 import path from "node:path";
-import { contentDir } from "./paths.js";
+import { IMAGE_PREFIX, imageDir } from "./paths.js";
 
-const imageDir = path.join(contentDir, "img");
-const prefix = "/static/img/";
 const mimeTypes = new Map([
   [".apng", "image/apng"],
   [".avif", "image/avif"],
@@ -51,7 +49,7 @@ export function contentImages() {
     configureServer(server) {
       server.middlewares.use(async (request, response, next) => {
         const [url] = (request.url ?? "").split("?");
-        if (!url.startsWith(prefix)) return next();
+        if (!url.startsWith(IMAGE_PREFIX)) return next();
 
         // A malformed escape (a bare "%") makes decodeURIComponent throw, which in a
         // middleware is an unhandled rejection. Nothing downstream can serve such a
@@ -60,7 +58,7 @@ export function contentImages() {
         // that is upstream, and dev-only.)
         let requested;
         try {
-          requested = decodeURIComponent(url.slice(prefix.length));
+          requested = decodeURIComponent(url.slice(IMAGE_PREFIX.length));
         } catch {
           response.statusCode = 404;
           return response.end();

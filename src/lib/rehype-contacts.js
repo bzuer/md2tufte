@@ -16,6 +16,7 @@
 // nothing can.
 
 import { visit } from "unist-util-visit";
+import { element } from "./hast.js";
 
 const CONTACT_HREF = /^(mailto|tel):(.*)$/i;
 const ENCODED = /%[0-9a-f]{2}/i;
@@ -45,12 +46,7 @@ function decoyNodes(address) {
   const at = address.indexOf("@");
   return [
     { type: "text", value: address.slice(0, at) },
-    {
-      type: "element",
-      tagName: "span",
-      properties: { hidden: true },
-      children: [{ type: "text", value: DECOY }],
-    },
+    element("span", { hidden: true }, [{ type: "text", value: DECOY }]),
     { type: "text", value: address.slice(at) },
   ];
 }

@@ -8,10 +8,12 @@ import { publicPath } from "./paths.js";
 const ICONS = "/static/icons/";
 const STYLESHEET = "/static/css/styles.min.css";
 
-// PNG dimensions live in the IHDR chunk, at a fixed offset in the header.
+// PNG dimensions live in the IHDR chunk, at a fixed offset in the header. A file
+// that is missing or is not a PNG has none.
 export function imageSize(urlPath) {
   try {
     const bytes = readFileSync(publicPath(urlPath));
+    if (bytes.toString("latin1", 12, 16) !== "IHDR") throw new Error("not a PNG");
     return { width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
   } catch {
     return { width: null, height: null };

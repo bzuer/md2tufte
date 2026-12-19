@@ -9,14 +9,17 @@
 //   - each heading is set one rank down — # as h2, ## as h3, ### as h4 — since the
 //     title holds the h1.
 //
-// It runs after remarkSidenotes, so a note in a heading is already an HTML node,
+// It runs after remarkSidenotes, so a note in a heading is already marked as one,
 // and stays out of the anchor and the contents.
+
+import { element } from "./mdast.js";
+import { MARGIN } from "./remark-sidenotes.js";
 
 const EXPLICIT_ID = /[ \t]*\{#([A-Za-z][\w-]*)\}[ \t]*$/;
 const HTML_ID = /\sid\s*=\s*["']?([^"'\s>]+)/g;
 
 function textOf(node) {
-  if (node.type === "html") return "";
+  if (node.type === "html" || node.type === MARGIN) return "";
   if (typeof node.value === "string") return node.value;
   return (node.children ?? []).map(textOf).join("");
 }
@@ -50,11 +53,7 @@ function walk(node, visitor) {
   for (const child of node.children ?? []) walk(child, visitor);
 }
 
-function element(type, hName, hProperties, children) {
-  return { type, data: { hName, hProperties }, children };
-}
-
-function contents(sections) {
+function contents(sections, label) {
   const items = sections.map(({ id, title }) => ({
     type: "listItem",
     spread: false,
@@ -66,12 +65,12 @@ function contents(sections) {
     ],
   }));
 
-  return element("contents", "nav", { className: ["contents"], ariaLabel: "Contents" }, [
+  return element("contents", "nav", { className: ["contents"], ariaLabel: label }, [
     { type: "list", ordered: false, spread: false, children: items },
   ]);
 }
 
-export function remarkSections({ title, reservedIds = [] } = {}) {
+export function remarkSections({ title, contentsLabel, reservedIds = [] }) {
   const processor = this;
 
   return (tree) => {
@@ -82,6 +81,7 @@ export function remarkSections({ title, reservedIds = [] } = {}) {
       if (node.type === "html") {
         for (const [, id] of node.value.matchAll(HTML_ID)) used.add(id);
       }
+      if (node.data?.hProperties?.id) used.add(node.data.hProperties.id);
       if (node.type === "heading") headings.push({ node, id: takeExplicitId(node) });
     });
 
@@ -137,7 +137,7 @@ export function remarkSections({ title, reservedIds = [] } = {}) {
     const opening = titleNode ? [titleNode, ...lead] : lead;
     tree.children = [
       ...(opening.length ? [element("section", "section", {}, opening)] : []),
-      ...(sections.length > 1 ? [contents(sections)] : []),
+      ...(sections.length > 1 ? [contents(sections, contentsLabel)] : []),
       ...sections.map(({ id, nodes }) => element("section", "section", { id }, nodes)),
     ];
   };
