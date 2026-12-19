@@ -117,9 +117,9 @@ ${logs}
     internal;
   }
 
-  # Nothing published here is a dotfile. One that reaches dist/ — copied out of
-  # public/ by accident — is not served. /.well-known stays reachable.
-  location ~ "^/\\.(?!well-known/)" {
+  # Nothing published here is a dotfile. One that reaches dist/ at any depth — a
+  # .DS_Store copied out of public/ — is not served. /.well-known stays reachable.
+  location ~ "/\\.(?!well-known/)" {
     return 404;
   }
 

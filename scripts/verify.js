@@ -10,6 +10,8 @@
 
 import { site } from "../src/lib/config.js";
 import { listContentPages } from "../src/lib/content.js";
+import { buildPageMetadata } from "../src/lib/metadata.js";
+import { IMAGE_PREFIX } from "../src/lib/paths.js";
 
 const USER_AGENT = "md2tufte-verify";
 const SECURITY_HEADERS = [
@@ -25,6 +27,12 @@ const SECURITY_HEADERS = [
 // the published page — this is the assertion that keeps that true.
 const CLEAR_TEXT_CONTACT = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+|href="(mailto|tel):[^"%]/;
 
+// Cloudflare can rewrite a page on its way out: Email Address Obfuscation points
+// contact links at /cdn-cgi/, and Web Analytics and Bot Fight Mode insert scripts.
+// The Content-Security-Policy blocks every script they need, so the link is dead and
+// the console fills with errors. They are switched off in the zone's dashboard.
+const EDGE_REWRITE = /\/cdn-cgi\/[\w/-]+/;
+
 // site.url goes into patterns as a literal: unescaped, its dots match anything.
 function quote(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -39,38 +47,45 @@ if (originIndex !== -1 && !args[originIndex + 1]) {
 const origin = (originIndex === -1 ? site.url : args[originIndex + 1]).replace(/\/$/, "");
 const url = quote(site.url);
 
-// Whichever page the author happens to have written: the checks below are about
-// the contract every non-home page shares, not about one file.
+// Whichever pages the author happens to have written: the checks below are about
+// the contract they share, not about one file. The redirects are Nginx's, the same
+// for every page, so one page stands for all of them.
 const pages = await listContentPages();
 const article = pages.find((page) => page.slug !== null)?.pathname ?? null;
 
-const checks = [
-  {
-    label: "home",
-    path: "/",
+const pageChecks = pages.map((page) => {
+  const { lang, noindex, type } = buildPageMetadata(page);
+  return {
+    label: page.pathname,
+    path: page.pathname,
     status: 200,
     headers: { "content-type": /^text\/html/ },
     body: [
-      new RegExp(`<link rel="canonical" href="${url}/">`),
+      new RegExp(`<html lang="${quote(lang)}">`),
       /<meta name="description" content=".+"/,
-      new RegExp(`<meta property="og:image" content="[^"]+${quote(site.image.path)}"`),
-      /<meta name="twitter:card" content="summary_large_image">/,
-      /<script type="application\/ld\+json">/,
+      new RegExp(`<meta property="og:type" content="${type}">`),
+      ...(noindex
+        ? []
+        : [new RegExp(`<link rel="canonical" href="${url}${quote(page.pathname)}">`), /<script type="application\/ld\+json">/]),
     ],
-    absent: [CLEAR_TEXT_CONTACT],
+    absent: [CLEAR_TEXT_CONTACT, EDGE_REWRITE],
+    images: true,
+  };
+});
+
+const checks = [
+  ...pageChecks,
+  {
+    label: "link preview",
+    path: "/",
+    status: 200,
+    body: [
+      /<meta property="og:image" content="https?:.+"/,
+      /<meta name="twitter:card" content="summary_large_image">/,
+    ],
   },
   ...(article
     ? [
-        {
-          label: "article",
-          path: article,
-          status: 200,
-          body: [
-            new RegExp(`<link rel="canonical" href="${url}${quote(article)}">`),
-            /<meta property="og:type" content="article">/,
-          ],
-          absent: [CLEAR_TEXT_CONTACT],
-        },
         { label: "trailing slash", path: `${article}/`, status: 301, location: article },
         { label: ".html suffix", path: `${article}.html`, status: 301, location: article },
       ]
@@ -134,6 +149,17 @@ if (new URL(origin).host === site.host && article) {
   });
 }
 
+// Every image of the author's a page asks for, its dark version included.
+async function missingImages(html) {
+  const tags = html.match(/<(?:img|source)\b[^>]*>/g) ?? [];
+  const paths = tags.flatMap((tag) => tag.match(/(?<=\s(?:src|srcset)=")[^"\s]+/) ?? []);
+  const local = [...new Set(paths)].filter((path) => path.startsWith(IMAGE_PREFIX));
+  const answers = await Promise.all(
+    local.map((path) => fetch(`${origin}${path}`, { method: "HEAD", headers: { "user-agent": USER_AGENT } }))
+  );
+  return local.filter((path, index) => answers[index].status !== 200);
+}
+
 async function runCheck(check) {
   const url = check.url || `${origin}${check.path}`;
   const response = await fetch(url, { redirect: "manual", headers: { "user-agent": USER_AGENT } });
@@ -165,7 +191,10 @@ async function runCheck(check) {
     }
     for (const pattern of check.absent ?? []) {
       const found = text.match(pattern);
-      if (found) problems.push(`body exposes ${JSON.stringify(found[0])}`);
+      if (found) problems.push(`body contains ${JSON.stringify(found[0])}`);
+    }
+    if (check.images) {
+      for (const path of await missingImages(text)) problems.push(`image missing: ${path}`);
     }
   }
 
