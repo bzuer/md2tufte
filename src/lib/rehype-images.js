@@ -3,6 +3,7 @@
 //
 //   - width and height, from the file's header, so the browser reserves the
 //     image's space and the text does not jump while it loads;
+//   - a hash of the file in its URL, so a replaced image is never shown from a cache;
 //   - its dark-mode version. plan-dark.png beside plan.png is shown in its place
 //     when the reader's system is dark, through a <picture>. Artwork in dark ink
 //     on transparency fades on the dark page without one.
@@ -13,11 +14,12 @@
 import { readFile } from "node:fs/promises";
 import { imageMetadata } from "astro/assets/utils";
 import { visit } from "unist-util-visit";
+import { versioned } from "./assets.js";
 import { element } from "./hast.js";
 import { IMAGE_PREFIX, publicPath } from "./paths.js";
 
 // Null when there is no such file.
-async function sizeOf(src) {
+async function inspect(src) {
   let bytes;
   try {
     bytes = await readFile(publicPath(decodeURI(src)));
@@ -26,28 +28,29 @@ async function sizeOf(src) {
     throw error;
   }
   const { width, height } = await imageMetadata(bytes, src);
-  return { width, height };
+  return { url: versioned(src, bytes), size: { width, height } };
 }
 
 async function describe(node, parent) {
   const { properties } = node;
-  const size = await sizeOf(properties.src);
-  if (!size) {
-    console.warn(`[images] ${properties.src} is not in content/img/`);
+  const { src } = properties;
+  const image = await inspect(src);
+  if (!image) {
+    console.warn(`[images] ${src} is not in content/img/`);
     return;
   }
+  properties.src = image.url;
   if (properties.width === undefined && properties.height === undefined) {
-    Object.assign(properties, size);
+    Object.assign(properties, image.size);
   }
 
   // The author's own <picture> already says which file goes where.
   if (parent.tagName === "picture") return;
 
-  const dark = properties.src.replace(/(\.\w+)$/, "-dark$1");
-  const darkSize = await sizeOf(dark);
-  if (!darkSize) return;
+  const dark = await inspect(src.replace(/(\.\w+)$/, "-dark$1"));
+  if (!dark) return;
 
-  const source = element("source", { srcSet: dark, media: "(prefers-color-scheme: dark)", ...darkSize });
+  const source = element("source", { srcSet: dark.url, media: "(prefers-color-scheme: dark)", ...dark.size });
   parent.children[parent.children.indexOf(node)] = element("picture", {}, [source, node]);
 }
 

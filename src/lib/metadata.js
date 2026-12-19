@@ -1,7 +1,7 @@
 // Derives page metadata from the Markdown itself, so a content file needs no
 // frontmatter to be fully described. Frontmatter, when present, always wins.
 
-import { imageSize } from "./assets.js";
+import { imageSize, versionedFile } from "./assets.js";
 import { site, absoluteUrl, documentTitle } from "./config.js";
 
 const DESCRIPTION_LIMIT = 160;
@@ -72,10 +72,10 @@ export function deriveDescription(body) {
 
 function resolveImage(data) {
   const { path, alt, width, height } = site.image;
-  if (!data.image) return { url: absoluteUrl(path), alt, width, height };
+  if (!data.image) return { url: absoluteUrl(versionedFile(path)), alt, width, height };
 
   return {
-    url: absoluteUrl(data.image),
+    url: absoluteUrl(versionedFile(data.image)),
     alt: data.imageAlt || alt,
     ...imageSize(data.image),
   };

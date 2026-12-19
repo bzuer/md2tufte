@@ -43,9 +43,10 @@ async function loadEnvFile() {
   }
 }
 
-// The whole zone, not a file list. Unhashed assets (images, icons, the social
-// card) keep their URL when their bytes change, so a targeted purge would have to
-// know what changed; a small site can afford the cold cache instead.
+// The whole zone, not a file list. Icons keep their URL when their bytes change, and
+// the edge goes on answering for a file that is no longer published, so a targeted
+// purge would have to know what changed; a small site can afford the cold cache
+// instead. Pages, stylesheet, images and the social card do not depend on it.
 async function purgeCloudflare() {
   const zone = process.env.CLOUDFLARE_ZONE_ID;
   const token = process.env.CLOUDFLARE_API_TOKEN;

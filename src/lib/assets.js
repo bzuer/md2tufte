@@ -1,5 +1,5 @@
 // Facts read off the files in public/static/ instead of being written down a
-// second time: image dimensions, the icon set, and the hashed stylesheet URL.
+// second time: image dimensions, the icon set, and the hash in an asset's URL.
 
 import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
@@ -62,13 +62,25 @@ export function icons() {
   };
 }
 
-// Hashed by content in production so a changed stylesheet busts its cache; the
-// unminified source, uncached, in dev.
-export function stylesheetHref({ dev = false } = {}) {
-  if (dev) {
-    return `/static/css/styles.dev.css?v=${Date.now()}`;
-  }
+// Assets are cached for a month, by the reader's browser and by Cloudflare. A hash
+// of the bytes in the URL makes a changed file a new address, so the page never
+// shows an old copy and nothing has to be purged.
+export function versioned(urlPath, bytes) {
+  return `${urlPath}?v=${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}`;
+}
 
-  const css = readFileSync(publicPath(STYLESHEET), "utf8");
-  return `${STYLESHEET}?v=${createHash("sha256").update(css).digest("hex").slice(0, 8)}`;
+// The same for a file named in a setting, which may be elsewhere or not there.
+export function versionedFile(urlPath) {
+  try {
+    return versioned(urlPath, readFileSync(publicPath(urlPath)));
+  } catch {
+    return urlPath;
+  }
+}
+
+// The unminified source, uncached, in dev.
+export function stylesheetHref({ dev = false } = {}) {
+  return dev
+    ? `/static/css/styles.dev.css?v=${Date.now()}`
+    : versioned(STYLESHEET, readFileSync(publicPath(STYLESHEET)));
 }
