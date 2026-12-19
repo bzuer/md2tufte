@@ -209,8 +209,9 @@ It stops harvesters that read HTML, which is what crawls a site this size; it do
 not stop one driving a real browser. Addresses are also kept out of the `<head>`
 and the JSON-LD, where obfuscation would be pointless — every reader of a meta tag
 decodes it. `./scripts/manage.sh verify` fails if a clear-text address ever reaches
-a published page, or if Cloudflare rewrites the link: its Email Address Obfuscation
-needs a script this site's policy blocks, so leave that feature off.
+a published page. Pages are sent with `Cache-Control: no-transform`, so Cloudflare does
+not swap the link for an obfuscation of its own, which needs a script this site's policy
+blocks.
 
 ## Project Structure
 

@@ -250,6 +250,9 @@ Do not reintroduce a script tag without a reason a reader would feel.
 
 - `width` and `height` come from the file's header, so the text does not jump while
   images load. The stylesheet's `height: auto` is what lets the width still shrink.
+- the URL carries a hash of the file (`plan.png?v=2b55d38e`), as the stylesheet's and
+  the social card's do. Images are cached for a month, at the edge too, and a replaced
+  file would otherwise be shown in its old form until someone purged it.
 - `plan-dark.png` beside `plan.png` is its dark-mode version, published through a
   `<picture>`. The author adds the file and changes nothing in the Markdown; a
   `<picture>` written by hand is left as it is.
@@ -362,11 +365,8 @@ A visual change starts there, and the two must agree. In `styles.dev.css`:
 The audit in the manual (`audit.md`, 2026-12-19) is a dated record. Everything in it
 was applied that day, except:
 
-- **A2** — three Cloudflare features rewrite the public HTML, and the site's own CSP
-  blocks the scripts they need, which breaks every `mailto:` link: Scrape Shield →
-  Email Address Obfuscation, Web Analytics → automatic injection, Bot Fight Mode. They
-  are switched off in the zone's dashboard; `verify` fails on the public site until
-  they are.
+- **A2, by other means** — Cloudflare's rewriting of the pages is refused by a header
+  (see “The generated Nginx config”) instead of switched off in its dashboard.
 - **B11** — the icon, the artwork and the page share no palette: the author's call.
 - **B14, in part** — no WebP copies. At display size the artwork weighs 34 to 254 KB as
   palette PNG, and a second format would be a second file to keep in step.
@@ -593,17 +593,18 @@ so the comparison catches it).
 
 - `scripts/nginx.js` renders the config from `config.ini` and prints it; it needs no
   root, so the output can be read before it is installed.
-- `scripts/publish.js` purges the whole Cloudflare zone — unhashed assets (images,
-  icons, the card) keep their URL when their bytes change, so a targeted purge would
-  have to know what changed — and then submits to IndexNow. Absent credentials **skip**
+- `scripts/publish.js` purges the whole Cloudflare zone and then submits to IndexNow.
+  Nothing a page shows depends on the purge, since the stylesheet, the images and the
+  card carry a hash in their URL; it clears replaced icons, which do not, and files no
+  longer published, which the edge keeps answering for up to a month. Absent credentials **skip**
   the purge with an explanation instead of failing the deploy; credentials that are
   present and then error do fail it. They are never printed, and `.env.deploy` is
   narrowed to mode 600 whenever it is found wider.
 - `scripts/verify.js` asserts over HTTP what a build can only imply. On **every page**:
   the language, canonical tag, description, page type and JSON-LD; every image it asks
   for; **no clear-text contact address** — an unencoded `mailto:`/`tel:` href, or an
-  address written out in the markup; and no `/cdn-cgi/`, the mark of an edge that
-  rewrites the page. Once for the site: the link-preview tags; the 301 forms; a real
+  address written out in the markup; and `no-transform` in `Cache-Control`, with no
+  `/cdn-cgi/`, the mark of an edge that rewrote the page anyway. Once for the site: the link-preview tags; the 301 forms; a real
   404 on an unknown URL; `robots.txt`, `sitemap.xml`, the manifest, every icon, the
   social card and the IndexNow key file; the security and cache headers, CSP included.
   It reads the pages the author happens to have written — never a hardcoded slug — and
@@ -742,6 +743,13 @@ The generated Nginx config is part of the site's correctness, not just its plumb
   (written as a code point so it survives Nginx's own unescaping), and such a
   request falls through to the 404. Probe it before changing either pattern:
   `curl -sI --path-as-is "$ORIGIN/%5cevil.example/x.html"` must not answer 301.
+- **Pages are sent with `no-transform`.** Without it Cloudflare rewrites the HTML on
+  its way out: Email Address Obfuscation points `mailto:` links at `/cdn-cgi/`, and
+  Bot Fight Mode and Web Analytics insert scripts. The CSP blocks every script they
+  need, so contact links died and the console filled with errors. Cloudflare documents
+  that it leaves a `no-transform` page alone, so no dashboard setting is involved, and
+  `verify` fails if the header goes missing or a page comes back rewritten. The edge
+  no longer compresses these pages either, so Nginx does (`gzip_proxied any`).
 - Cache lifetimes come from a `map` keyed on `$uri`, so the server block carries a
   single `add_header` — an `add_header` inside a `location` would silently drop the
   inherited security headers. The map variable is named after the config file to avoid
