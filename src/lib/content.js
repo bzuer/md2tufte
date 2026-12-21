@@ -1,6 +1,7 @@
 // The one place that knows how content/*.md maps to routes. The [slug] route and
 // the sitemap both read from here, so a new Markdown file appears in both at once.
 
+import { existsSync } from "node:fs";
 import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { contentDir } from "./paths.js";
@@ -30,6 +31,11 @@ export async function loadContentPage(filename) {
 // Every Markdown file in content/, home first, then alphabetical — a stable order
 // so the generated sitemap does not churn between builds.
 export async function listContentFiles() {
+  // content/ is git-ignored: a fresh checkout has none until its author writes one.
+  if (!existsSync(path.join(contentDir, HOME_FILE))) {
+    throw new Error("content/index.md not found: content/ is not in git, so each checkout writes its own");
+  }
+
   const entries = await readdir(contentDir, { withFileTypes: true });
   const files = entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
