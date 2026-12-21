@@ -5,8 +5,8 @@ A static site built with [Astro](https://astro.build) and
 set the site's details in `config.ini`, and the site renders itself — sidenotes,
 margin notes, math and all. Nothing else needs editing.
 
-The published example lives at [cruz.rio.br/md2tufte](https://cruz.rio.br/md2tufte),
-whose source is [`content/md2tufte.md`](content/md2tufte.md) — the full syntax guide.
+The published example, [cruz.rio.br/md2tufte](https://cruz.rio.br/md2tufte), is the
+full syntax guide.
 
 ## Quick Start
 
@@ -22,11 +22,19 @@ Write in `content/`. `content/index.md` is the home page; every other
 `content/*.md` becomes `/{filename}`. Images go in `content/img/` and are
 referenced as `/static/img/...`.
 
+`content/` and `config.ini` are yours and stay out of git, so a fresh checkout has
+neither. Create both before the first build:
+
+```bash
+cp config.example.ini config.ini
+mkdir -p content/img
+echo "# My Site" > content/index.md
+```
+
 ## config.ini
 
 Every site-wide setting lives here. Nothing in `src/` needs to be touched to
-publish a different site. A fresh checkout starts by copying `config.example.ini`
-to `config.ini`.
+publish a different site.
 
 ```ini
 [site]
@@ -171,8 +179,8 @@ the site can afford because it ships no client-side JavaScript.
 - Raw HTML, which is what makes the Tufte classes available: `.fullwidth`,
   `.marginnote`, `.newthought`, `.image-quilt`, `.epigraph`
 
-The complete guide, with rendered examples, is
-[`content/md2tufte.md`](content/md2tufte.md).
+The complete guide, with rendered examples, is at
+[cruz.rio.br/md2tufte](https://cruz.rio.br/md2tufte).
 
 ## Accessibility
 
@@ -218,7 +226,7 @@ blocks.
 ```
 config.ini            Every site-wide setting (git-ignored)
 config.example.ini    The template a new checkout copies to config.ini
-content/              Markdown source and content/img/ artwork
+content/              Markdown source and content/img/ artwork (git-ignored)
 documentation/        The design system manual (in Portuguese), not part of the build
 docs/                 Reference material, not part of the build
 public/static/        Tufte CSS, fonts, icons and the generated social card

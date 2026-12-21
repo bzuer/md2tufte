@@ -21,6 +21,6 @@ Thumbs.db
 *.swo
 *~
 
-# The author's own: content/index.md, md2tufte.md and img/ were tracked before this
+# The author's own, separate in each checkout: never committed, pushed or pulled
 content/
 config.ini

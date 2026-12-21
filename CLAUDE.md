@@ -64,20 +64,25 @@ change that forces the author to edit anything in `src/`, `scripts/` or
 - `config.example.ini` — the tracked template a new checkout copies to `config.ini`.
   Without `config.ini` the build stops with that instruction.
 - `content/` — Markdown source (the author's writing; keep edits confined here unless
-  changing the pipeline or layout).
+  changing the pipeline or layout). **Git-ignored, and never committed, pushed or
+  pulled**: each checkout has its own, like `config.ini`. Never `git add -f` anything
+  in it. A page or image another checkout needs is copied there by hand. Without
+  `content/index.md` the build stops and says so.
   - `content/index.md` — home page, read directly by `src/pages/index.astro`.
   - `content/md2tufte.md` — the syntax guide, **and the site's functional test
     page**: every feature the pipeline and stylesheet support appears there as
     what it is, the syntax that produces it, and the rendered result. Any change to
-    `src/lib/` or the stylesheet updates it in the same commit, and it is the page
-    to audit afterwards (see “Testing”).
+    `src/lib/` or the stylesheet updates it at the same time, and it is the page
+    to audit afterwards (see “Testing”). No commit carries that update, so a report of
+    the change says the guide was edited and has to be copied to `server`.
   - Any other `content/*.md` maps to `/{filename}` via `src/pages/[slug].astro`
     (e.g. `content/md2tufte.md` → `/md2tufte`).
   - `content/img/` — image assets, referenced in Markdown as `/static/img/...` (see
     “Images”).
-  - `.gitignore` lists `content/`, so the author's other pages stay out of git;
-    `index.md`, `md2tufte.md` and `img/` were tracked before that and still are.
-    A change to them commits normally, but `git add` needs `-f`.
+  - `index.md`, `md2tufte.md` and `img/` were tracked until 2026-12-19 (`6ddf4ad`).
+    A checkout or branch from before that commit still tracks them, and a pull, merge
+    or rebase across it **deletes them from the disk**: copy `content/` elsewhere
+    first and put it back afterwards.
 - `documentation/` — the design system manual, in Portuguese, never built: the
   principles, tokens, markup contract, components, a dated audit and the verification
   procedure. It is normative for anything visual (see “Design System”).
@@ -857,6 +862,9 @@ Run `npm run build` before publishing to validate the static output.
 ## Commits & Pull Requests
 
 - Keep commits concise and descriptive (git history uses short, single-line messages).
+- `ubuntu` and `server` both commit to `main`, so run `git fetch` before committing.
+  When a push is rejected because both have new commits, `git pull --rebase` puts the
+  local ones on top; the history has no merge commits. Never force-push.
 - PRs should summarize the change, mention affected paths (e.g. `src/lib/markdown.js`),
   and link related issues.
 - Include screenshots for layout or CSS changes, especially when touching
